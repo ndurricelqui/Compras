@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='54' font-size='56'%3E🛒%3C/text%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🛒 Compras · Pampero</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0eeeb;
+      --surface: #ffffff;
+      --surface2: #f5f4f1;
+      --border: #e2dfd9;
+      --accent: #2563eb;
+      --accent2: #d97706;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --purple: #7c3aed;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --green: #16a34a;
+      --yellow: #d97706;
+      --red: #dc2626;
+      --mono: 'DM Mono', monospace;
+      --display: 'Syne', sans-serif;
+      --body: 'DM Sans', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--body); min-height: 100vh; }
+
+    /* ── Setup ── */
+    #setup { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem; }
+    .setup-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 3rem; max-width: 500px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+    .setup-card h1 { font-family: var(--display); font-size: 1.8rem; font-weight: 800; margin-bottom: .5rem; background: linear-gradient(135deg, #d97706, #2563eb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .setup-card > p { color: var(--muted); font-size: .88rem; margin-bottom: 2rem; line-height: 1.6; }
+    .setup-section { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 1.5rem 0 .75rem; border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
+    label { display: block; font-size: .72rem; font-family: var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: .5rem; }
+    input[type="text"], input[type="password"] { width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: .65rem 1rem; font-family: var(--mono); font-size: .88rem; color: var(--text); margin-bottom: 1.25rem; transition: border-color .15s; outline: none; }
+    input[type="text"]:focus, input[type="password"]:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(217,119,6,.12); }
+    .btn { background: var(--accent2); color: #fff; border: none; border-radius: 10px; padding: .8rem 2rem; font-family: var(--display); font-size: .9rem; font-weight: 700; cursor: pointer; width: 100%; margin-top: .5rem; transition: background .15s; }
+    .btn:hover { background: #b45309; }
+    .error-msg { color: var(--danger); font-size: .82rem; margin-top: .75rem; display: none; }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; flex-direction: column; min-height: 100vh; }
+    header { background: #fff; border-bottom: 1px solid var(--border); padding: .8rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 100; }
+    .header-left h1 { font-family: var(--display); font-size: 1rem; font-weight: 800; }
+    .header-left span { font-size: .72rem; color: var(--muted); font-family: var(--mono); }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+    .last-update { font-family: var(--mono); font-size: .68rem; color: var(--muted); }
+    .btn-sm { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: .4rem .9rem; font-size: .78rem; font-family: var(--mono); cursor: pointer; color: var(--text); transition: background .12s; white-space: nowrap; }
+    .btn-sm:hover { background: var(--border); }
+    .btn-sm.danger { color: var(--danger); }
+
+    nav { background: #fff; border-bottom: 1px solid var(--border); padding: 0 1.5rem; display: flex; gap: 0; }
+    .tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: .85rem 1.25rem; font-family: var(--body); font-size: .88rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s; white-space: nowrap; }
+    .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    main { flex: 1; padding: 1.5rem; max-width: 1400px; width: 100%; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── KPIs ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; border-left: 3px solid var(--kpi-color, var(--accent)); }
+    .kpi-label { font-size: .68rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .3rem; }
+    .kpi-value { font-family: var(--display); font-size: 2rem; font-weight: 800; color: var(--kpi-color, var(--accent)); line-height: 1; }
+    .kpi-sub { font-size: .72rem; color: var(--muted); margin-top: .25rem; }
+
+    /* ── Panels ── */
+    .panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 1.25rem; overflow: hidden; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1.25rem; border-bottom: 1px solid var(--border); gap: .75rem; flex-wrap: wrap; }
+    .panel-title { font-family: var(--display); font-size: .9rem; font-weight: 700; }
+    .badge { font-family: var(--mono); font-size: .7rem; border-radius: 6px; padding: 2px 8px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+    .badge.danger { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
+    .badge.success { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
+    .badge.warning { background: #fef3c7; border-color: #fde68a; color: #b45309; }
+
+    /* ── Filter bar ── */
+    .filter-bar { display: flex; align-items: center; gap: .75rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .filter-label { font-family: var(--mono); font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+    .filter-bar input[type="text"] { margin-bottom: 0; max-width: 200px; font-size: .82rem; padding: .38rem .8rem; border-radius: 8px; }
+    .filter-bar select { font-family: var(--mono); font-size: .82rem; border: 1.5px solid var(--border); border-radius: 8px; padding: .38rem .7rem; background: #fff; color: var(--text); max-width: 200px; outline: none; cursor: pointer; }
+    .filter-bar select:focus { border-color: var(--accent2); }
+    .btn-clear { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: .38rem .85rem; color: var(--muted); font-size: .78rem; cursor: pointer; white-space: nowrap; }
+    .btn-clear:hover { background: var(--surface2); }
+    .sf-dd-item { padding: .42rem .9rem; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+    .sf-dd-item:last-child { border-bottom: none; }
+    .sf-dd-item:hover { background: var(--surface2); }
+    .sf-dd-item.sf-dd-selected { background: #eff6ff; }
+    .sf-dd-check { width: 1rem; text-align: center; font-size: .8rem; color: var(--accent2); font-weight: 700; flex-shrink: 0; }
+    .sf-chip { display: inline-flex; align-items: center; gap: .3rem; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 20px; padding: .22rem .55rem .22rem .75rem; font-family: var(--mono); font-size: .75rem; color: #1d4ed8; max-width: 100%; }
+    .sf-chip-remove { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: .8rem; line-height: 1; padding: 0 .1rem; display: flex; align-items: center; }
+    .sf-chip-remove:hover { color: #1d4ed8; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: .6rem 1rem; text-align: left; background: var(--surface2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: .6rem 1rem; border-bottom: 1px solid var(--surface2); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafaf9; }
+    td small { display: block; font-size: .72rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+    .group-cell { vertical-align: top; border-right: 2px solid var(--border); }
+    .group-first td.group-cell { border-top: 2px solid var(--border); }
+
+    /* ── Mono val ── */
+    .mono-val { font-family: var(--mono); font-size: .88rem; font-weight: 600; }
+
+    /* ── Stock badge ── */
+    .stock-ok  { font-family: var(--mono); font-size: .85rem; font-weight: 700; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; border-radius: 6px; padding: 2px 10px; }
+    .stock-low { font-family: var(--mono); font-size: .85rem; font-weight: 700; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; border-radius: 6px; padding: 2px 10px; }
+    .stock-zero { font-family: var(--mono); font-size: .85rem; font-weight: 700; background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; border-radius: 6px; padding: 2px 10px; }
+    .stock-neg { font-family: var(--mono); font-size: .85rem; font-weight: 700; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 2px 10px; }
+
+    /* ── Talle badge ── */
+    .talle-badge { font-family: var(--mono); font-size: .78rem; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; }
+
+    /* ── SKU tags ── */
+    .sku-sin-pedir { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .sku-pedido    { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .sku-ok        { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+    .sku-tag { font-family: var(--mono); font-size: .72rem; border-radius: 4px; padding: 1px 7px; display: inline-block; }
+
+    /* ── SKU groups (compras) ── */
+    .sku-group { border-bottom: 1px solid var(--border); }
+    .sku-group:last-child { border-bottom: none; }
+    .sku-group-rows { display: none; }
+    .sku-group.open > .sku-group-rows { display: block; }
+    .sku-group-header { display: flex; align-items: center; gap: .75rem; padding: .85rem 1.25rem; cursor: pointer; user-select: none; transition: background .12s; }
+    .sku-group-header:hover { background: var(--surface2); }
+    .sku-group-code { font-family: var(--display); font-size: .95rem; font-weight: 700; }
+    .sku-group-total { font-family: var(--mono); font-size: .88rem; font-weight: 700; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 2px 9px; }
+    .sku-group-arrow { margin-left: auto; color: var(--muted); font-size: .8rem; transition: transform .2s; }
+    .sku-group.open > .sku-group-header > .sku-group-arrow { transform: rotate(90deg); }
+
+    .sku-sub-row { display: grid; grid-template-columns: 80px 80px 1fr 1fr 52px; gap: .5rem; align-items: center; padding: .55rem 1.25rem .55rem 2.5rem; border-top: 1px solid var(--surface2); cursor: pointer; transition: background .12s; }
+    .sku-sub-row:hover { background: #fafaf9; }
+    .sku-sub-label { font-family: var(--mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: block; }
+    .sku-pedidos-expand { display: none; padding: .5rem 1.25rem .75rem 3rem; border-top: 1px solid var(--surface2); background: var(--surface2); }
+    .sku-pedido-item { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid var(--border); }
+    .sku-pedido-item:last-child { border-bottom: none; }
+
+    /* ── Cross-ref stock pill ── */
+    .xref-ok     { font-family: var(--mono); font-size: .68rem; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+    .xref-partial { font-family: var(--mono); font-size: .68rem; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+    .xref-none   { font-family: var(--mono); font-size: .68rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+
+    /* ── ABC badge ── */
+    .abc-a { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; font-family: var(--mono); font-size: .62rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+    .abc-b { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-family: var(--mono); font-size: .62rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+    .abc-c { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; font-family: var(--mono); font-size: .62rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+
+    /* ── Status pill ── */
+    .status-pill { display: inline-block; font-family: var(--mono); font-size: .7rem; border-radius: 4px; padding: 1px 7px; border: 1px solid; }
+    .sp-confirmado { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .sp-proceso    { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+    .sp-completo   { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+    .sp-despacho   { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+    .sp-default    { background: var(--surface2); color: var(--muted); border-color: var(--border); }
+
+    /* ── Dias chip ── */
+    .dias-chip { font-family: var(--mono); font-size: .75rem; font-weight: 700; border-radius: 5px; padding: 1px 7px; white-space: nowrap; }
+    .dias-green  { background: #dcfce7; color: #15803d; }
+    .dias-yellow { background: #fef3c7; color: #b45309; }
+    .dias-red    { background: #fee2e2; color: #b91c1c; }
+
+    /* ── Ventas charts ── */
+    .v-charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+    .v-charts-row-3 { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 1rem; margin-bottom: 1.25rem; }
+    .v-charts-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+    @media (max-width: 1100px) { .v-charts-row-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 900px) { .v-charts-row { grid-template-columns: 1fr; } .v-charts-row-3 { grid-template-columns: 1fr; } .v-charts-row-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .v-charts-row-4 { grid-template-columns: 1fr; } }
+    .v-filter-active { background: #eff6ff !important; border-color: #bfdbfe !important; color: #1d4ed8 !important; }
+    .chart-clickable { cursor: pointer; }
+    .chart-clickable:hover { background: var(--surface2); }
+
+    /* ── Link ── */
+    .trello-link { font-family: var(--mono); font-size: .7rem; color: var(--accent); text-decoration: none; }
+    .trello-link:hover { text-decoration: underline; }
+
+    /* ── Loading / Empty ── */
+    .loading { text-align: center; padding: 4rem 2rem; color: var(--muted); font-size: .9rem; }
+    .empty { padding: 2rem 1.25rem; text-align: center; color: var(--muted); font-size: .88rem; }
+
+    /* ── Debug panel ── */
+    #debugPanel { display: none; background: #111; color: #0f0; font-family: var(--mono); font-size: .72rem; padding: 1rem; max-height: 200px; overflow-y: auto; margin: 1rem; border-radius: 8px; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #d1cdc7; border-radius: 3px; }
+
+    /* ── Matrix tabla compras ── */
+    .pc-matrix { border-collapse: collapse; font-family: var(--mono); font-size: .82rem; }
+    .pc-matrix th { background: var(--surface2); border: 1px solid var(--border); padding: .35rem .55rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); text-align: center; white-space: nowrap; }
+    .pc-matrix th.col-color { text-align: left; min-width: 90px; }
+    .pc-matrix td { border: 1px solid var(--border); padding: .3rem .4rem; text-align: center; vertical-align: middle; }
+    .pc-matrix td.row-color { font-weight: 600; text-align: left; padding: .3rem .7rem; white-space: nowrap; background: var(--surface2); }
+    .pc-matrix td.row-total, .pc-matrix th.col-total { border-left: 2px solid var(--border); }
+    .pc-matrix tr.foot-row td { border-top: 2px solid var(--border); font-weight: 700; }
+    .pc-cell-need { font-weight: 700; border-radius: 5px; padding: 2px 7px; cursor: pointer; display: inline-block; min-width: 30px; text-align: center; transition: opacity .1s; }
+    .pc-cell-need:hover { opacity: .78; }
+    .pc-cell-ok { color: #15803d; cursor: pointer; font-size: .8rem; }
+    .pc-cell-ok:hover { opacity: .7; }
+
+    /* ── Modal detalle stock ── */
+    #pcStockModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.48); z-index: 9999; align-items: center; justify-content: center; }
+    .pc-modal-card { background: #fff; border-radius: 16px; max-width: 440px; width: 92%; box-shadow: 0 12px 40px rgba(0,0,0,.22); overflow: hidden; }
+    .pc-modal-hdr { background: var(--surface2); padding: .9rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .pc-modal-body { padding: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+    .pc-modal-cell { background: var(--surface2); border-radius: 8px; padding: .7rem .9rem; }
+    .pc-modal-cell-label { font-family: var(--mono); font-size: .58rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .25rem; }
+    .pc-modal-cell-val { font-family: var(--mono); font-size: 1.3rem; font-weight: 800; line-height: 1.1; }
+    .pc-modal-cell-sub { font-family: var(--mono); font-size: .65rem; color: var(--muted); margin-top: 2px; }
+    .pc-modal-footer { padding: .75rem 1.25rem 1.25rem; }
+    .pc-modal-formula { font-family: var(--mono); font-size: .65rem; color: var(--muted); margin-bottom: .5rem; }
+    .pc-modal-result { text-align: center; font-family: var(--display); font-size: 1.5rem; font-weight: 800; border-radius: 10px; padding: .5rem 1rem; }
+
+    @media (max-width: 640px) {
+      header { flex-direction: column; align-items: flex-start; padding: .6rem 1rem; gap: .4rem; }
+      .header-right { width: 100%; flex-wrap: nowrap; gap: .4rem; }
+      .btn-sm { flex: 1; text-align: center; font-size: .72rem; padding: .4rem .5rem; }
+      main { padding: .75rem; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: .5rem; }
+      .kpi-value { font-size: 1.6rem; }
+      .filter-bar { flex-direction: column; align-items: stretch; }
+      .filter-bar input[type="text"], .filter-bar select { max-width: 100%; }
+      .sku-sub-row { grid-template-columns: 70px 70px 1fr 52px; }
+      nav { overflow-x: auto; scrollbar-width: none; }
+      nav::-webkit-scrollbar { display: none; }
+      .tab-btn { padding: .7rem .9rem; font-size: .8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SETUP ═══════════════════════════ -->
+<div id="setup">
+  <div class="setup-card">
+    <h1>🛒 Compras Pampero</h1>
+    <p>Conectá Trello para ver los pedidos y Google Sheets para el stock real de Córdoba.</p>
+
+    <div class="setup-section">Trello</div>
+    <label>API Key</label>
+    <input type="text" id="apiKey" placeholder="Trello API Key" autocomplete="off">
+    <label>Token</label>
+    <input type="password" id="token" placeholder="Trello Token" autocomplete="off">
+    <label>Board ID</label>
+    <input type="text" id="boardId" placeholder="ID del tablero" autocomplete="off">
+
+    <div class="setup-section">Google Sheets (Stock)</div>
+    <label>Spreadsheet ID (de la URL de Google Sheets)</label>
+    <input type="text" id="sheetsId" value="1P7nx8LWnT9eb4VoIAAIMtlC58qHjaedGYGborsjU1uI" autocomplete="off">
+    <label>GID de la hoja de stock</label>
+    <input type="text" id="sheetsGid" value="1493271108" autocomplete="off">
+
+    <div class="setup-section">Google Sheets (Ventas)</div>
+    <label>Spreadsheet ID de ventas</label>
+    <input type="text" id="ventasSheetsId" value="1ItxTX3VgiTjiJ7hfy3StEp4BAg7WRoztqbm4e6Q7Iew" autocomplete="off">
+    <label>Published ID (de "Publicar en web", fallback)</label>
+    <input type="text" id="ventasPubId" value="2PACX-1vROu4FWtjNKiBhIYC-Mhe-FZCVJAvaO_2DMevmOhWwq6b2W_ahVJUmWa-059w3Y2A" autocomplete="off">
+    <label>GID de la hoja de ventas</label>
+    <input type="text" id="ventasGidInput" value="980042774" autocomplete="off">
+
+    <button class="btn" onclick="connect()">Conectar tablero →</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ DASHBOARD ═══════════════════════════ -->
+<div id="dashboard" style="display:none;flex-direction:column;min-height:100vh">
+  <header>
+    <div class="header-left">
+      <h1>🛒 Compras · Pampero</h1>
+      <span id="boardName"></span>
+    </div>
+    <div class="header-right">
+      <span class="last-update">Actualizado: <span id="lastUpdate">—</span></span>
+      <button class="btn-sm" onclick="loadData()">↺ Recargar</button>
+      <button class="btn-sm" onclick="toggleDebug()">🔍 Debug</button>
+      <button class="btn-sm danger" onclick="resetConfig()">✕ Salir</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="stock" onclick="switchTab('stock',this)">📦 Stock Real</button>
+    <button class="tab-btn" data-tab="compras" onclick="switchTab('compras',this)">🛒 Plan de Compras</button>
+  </nav>
+
+  <main>
+    <div id="debugPanel"></div>
+
+    <!-- ── Tab Stock ── -->
+    <div id="tab-stock" class="tab-content active">
+      <div class="loading" id="stockLoading">Cargando stock desde Google Sheets…</div>
+      <div id="stockContent" style="display:none">
+        <div id="stockFilters"></div>
+        <div id="stockResults"></div>
+      </div>
+    </div>
+
+    <!-- ── Tab Compras ── -->
+    <div id="tab-compras" class="tab-content">
+      <div class="loading" id="comprasLoading">Cargando datos de Trello…</div>
+      <div id="comprasContent" style="display:none"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ═══════════════════════════════════════════════════════════
+  // CONSTANTS
+  // ═══════════════════════════════════════════════════════════
+  const SHEETS_ID_DEFAULT = '1P7nx8LWnT9eb4VoIAAIMtlC58qHjaedGYGborsjU1uI';
+  const SHEETS_GID_DEFAULT = '1493271108';
+  const STOCK_PUB_ID_DEFAULT = '2PACX-1vThVpgowCuaMljCoh3hAEjgQ7AD8fYZ7Yg1HUvnoNyciLdn3cb003w9eqE_7cyurvPZEHmiIhkmcGOb';
+  const VENTAS_SHEETS_ID_DEFAULT = '1ItxTX3VgiTjiJ7hfy3StEp4BAg7WRoztqbm4e6Q7Iew';
+  const VENTAS_PUB_ID_DEFAULT = '2PACX-1vROu4FWtjNKiBhIYC-Mhe-FZCVJAvaO_2DMevmOhWwq6b2W_ahVJUmWa-059w3Y2A';
+  const VENTAS_GID_DEFAULT = '980042774';
+
+  const CATALOG = { "I116": { "desc": "PANTALON CAZADOR CARGO II H. PAMPERO CHICO (36-54)", "proveedores": ["MACATA SA"] }, "111122053": { "desc": "REMERA BASICA JERSEY 24/1 PEINADO LINCOLN", "proveedores": ["Pampenorte S.R.L."] }, "U752": { "desc": "CHALECO SOFTSHELL PAMPERO IND.", "proveedores": ["RANQUEL DEL PLATA SA"] }, "111138100": { "desc": "CHOMBA BASICA PIQUE PAMPERO", "proveedores": ["Pampenorte S.R.L."] }, "111140100": { "desc": "REMERA BASICA JERSEY 24/1 PAMPERO", "proveedores": ["Pampenorte S.R.L."] }, "121134003": { "desc": "BOTINETA PEHUAJO C/ CORDONES", "proveedores": ["RANQUEL DEL PLATA SA"] }, "134171010": { "desc": "GUANTE CUTEX TOUCH ANTI CORTE PU", "proveedores": ["INDUSTRIAL ZONDA SA"] }, "321173003": { "desc": "BOTIN TREKKING CASTOR", "proveedores": ["INTENSIVO SA"] }, "411124020": { "desc": "CAMISA SAN LUIS C.SEMI AB.BOT M/L", "proveedores": ["AZUL PATAGONIA"] }, "411138029": { "desc": "POLO RIO DE LA PLATA", "proveedores": ["C D Way S.A."] }, "811122047": { "desc": "REMERA BASICA M/C ESC RED.", "proveedores": ["C D Way S.A."] }, "I011": { "desc": "TRAJE DE LLUVIA PVC PAMPERO", "proveedores": ["SAFETY SOLUTION SA"] }, "I036": { "desc": "PANTALON DE TRABAJO HOMBRE PAMPERO CH(36-60)", "proveedores": ["MACATA SA"] }, "I075": { "desc": "GUANTE DESCARNE SOLDADOR", "proveedores": ["CANOR - NOGUERA CARLOS JAVIER"] }, "I102": { "desc": "BOMBACHA LISA HOMBRE PAMPERO (38-54)", "proveedores": ["MACATA SA"] }, "I257": { "desc": "PONCHO RESERO ROYAL PAMPERO PVC", "proveedores": ["SAFETY SOLUTION SA"] }, "IC012": { "desc": "CAMISA DE TRABAJO H. M/L PAMPERO CH (36-48)", "proveedores": ["MACATA SA"] }, "IC015": { "desc": "CAMISA DE TRAB H.M/L PAMPERO AZUL CH(38-48)", "proveedores": ["MACATA SA"] }, "U013": { "desc": "ALPARGATA INYECTADA SIMIL YUTE PAMPERO", "proveedores": ["MP NEGOCIOS ARGENTINA SA"] }, "U029": { "desc": "PANTALON CARGO BAGUALES PAMPERO", "proveedores": ["CITEX SRL"] }, "U082": { "desc": "CINTO SAUCE COMB. 40 SOGA PAMPERO", "proveedores": ["Pionera S.A."] }, "U12106004": { "desc": "PANTALON CAIRO PAMPERO", "proveedores": ["MACATA SA"] }, "U178": { "desc": "PANTALON JUNIN CHUPIN", "proveedores": ["RIEMERSO SA"] }, "U412": { "desc": "PANTALON CARGO DEL NORTE H.", "proveedores": ["CITEX SRL"] }, "123410131": { "desc": "BOTIN PATRIO C/FLOR C/P PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "13106003": { "desc": "ROMPEVIENTO PAMPERO", "proveedores": ["La Pettit S.A."] }, "136121501": { "desc": "TRAJE DE LLUVIA STORM PAMPERO", "proveedores": ["SAFETY SOLUTION SA"] }, "224122000": { "desc": "PANCHA RANCHO", "proveedores": ["CITEX SRL"] }, "241122007": { "desc": "BOINA VASCA ALGODON 35CM", "proveedores": ["Corbellini Pablo Andres"] }, "244122009": { "desc": "FAJA GUARDA PAMPA 9CM PAMPERO", "proveedores": ["Corbellini Pablo Andres"] }, "245122001": { "desc": "RUANA PESADA C/GUARDA", "proveedores": ["Corbellini Pablo Andres"] }, "3001": { "desc": "CHAPA Nº0 16X21", "proveedores": ["Recalde Gaston Alberto"] }, "311106107": { "desc": "CAMISA PUAN M/CORTA 2 BOLSILLOS", "proveedores": ["Armesto Maria Eugenia"] }, "311106108": { "desc": "CAMISA PUAN PAPPER M/L", "proveedores": ["Armesto Maria Eugenia"] }, "312106024": { "desc": "PANTALON EPEUCEN SOFTSHELL SOLAR PRO H.", "proveedores": ["Armesto Maria Eugenia"] }, "312157000": { "desc": "PANTALON HUEMUL", "proveedores": ["Lopez Omar Alexis"] }, "313106019": { "desc": "CHALECO DORADO SOFSHELL", "proveedores": ["Lopez Omar Alexis"] }, "313106202": { "desc": "CAMPERA PACU", "proveedores": ["Lopez Omar Alexis"] }, "313211142": { "desc": "CAMPERA CURRUHUE H. SOFTSELL", "proveedores": ["Armesto Maria Eugenia"] }, "342106000": { "desc": "CUELLO MULTIFUNCION", "proveedores": ["Lopez Omar Alexis"] }, "411103006": { "desc": "CAMISA OXFORD HOMBRE BARRACAS", "proveedores": ["CITEX SRL"] }, "411106108": { "desc": "CAMISA ACTIVIDAD", "proveedores": ["BREA MARIA PAULA"] }, "411122019": { "desc": "CAMISA CEFERINO POPLIN C. ITAL", "proveedores": ["AZUL PATAGONIA"] }, "411122024": { "desc": "SWEATER SAN CARLOS", "proveedores": ["FOOTWEAR S.R.L"] }, "411122059": { "desc": "CAMPERA SAN CARLOS", "proveedores": ["FOOTWEAR S.R.L"] }, "411122214": { "desc": "SWEATER PINO", "proveedores": ["J.S. Purpura S.R.L."] }, "411122231": { "desc": "SWEATER MORRIS ESCOTE V", "proveedores": ["J.S. Purpura S.R.L."] }, "411122240": { "desc": "CHALECO LENGA", "proveedores": ["J.S. Purpura S.R.L."] }, "411122244": { "desc": "CAMISA MONTE", "proveedores": ["CITEX SRL"] }, "411124001": { "desc": "CAMISA SOLER C/INGLES ML C/B POPLIN", "proveedores": ["AZUL PATAGONIA"] }, "411138008": { "desc": "POLO BASICA PIQUE", "proveedores": ["C D Way S.A."] }, "411139007": { "desc": "CAMPERA CORMORANES", "proveedores": ["C D Way S.A."] }, "411140004": { "desc": "REMERA BASICA PREMIUM 30/1 PAMPERO", "proveedores": ["C D Way S.A."] }, "411140205": { "desc": "REMERA MOLINOS", "proveedores": ["C D Way S.A."] }, "411140216": { "desc": "REMERA COLOME", "proveedores": ["C D Way S.A."] }, "411140218": { "desc": "POLO VOLCAN DOMUYO", "proveedores": ["C D Way S.A."] }, "411514109": { "desc": "CAMISA FRENCH FANTASIA", "proveedores": ["CITEX SRL"] }, "411520002": { "desc": "CAMPERA ITAMBAE", "proveedores": ["J.S. Purpura S.R.L."] }, "411520003": { "desc": "SWEATER AYACUCHO", "proveedores": ["J.S. Purpura S.R.L."] }, "411527012": { "desc": "CAMISA SOLER CUELLO INGLES OXFORD RAYADO", "proveedores": ["AZUL PATAGONIA"] }, "411540007": { "desc": "SWEATER ROBLE", "proveedores": ["J.S. Purpura S.R.L."] }, "412101002": { "desc": "PANTALON CARGO DEL NORTE HOMBRE", "proveedores": ["CITEX SRL"] }, "412106029": { "desc": "PANTALON VIAJERO SECADO RAPIDO", "proveedores": ["BREA MARIA PAULA"] }, "412106032": { "desc": "PANTALON DESMONTABLE", "proveedores": ["BREA MARIA PAULA"] }, "412124001": { "desc": "BERMUDA ROMERILLO PINZADA POPLIN", "proveedores": ["RIEMERSO SA"] }, "412500058": { "desc": "PANTALON ORIGEN DENIM", "proveedores": ["RIEMERSO SA"] }, "412545002": { "desc": "PANTALON FELIPE DENIM", "proveedores": ["RIEMERSO SA"] }, "413101031": { "desc": "CAMPERA RUSTICA", "proveedores": ["Lopez Omar Alexis"] }, "444134005": { "desc": "CINTO HEBILLA FORRADA 35MM", "proveedores": ["Pionera S.A."] }, "444134011": { "desc": "CINTO ALAMO 40MM", "proveedores": ["Pionera S.A."] }, "511138100": { "desc": "CHOMBA DAMA BASICA PIQUE PAMPERO", "proveedores": ["Pampenorte S.R.L."] }, "712106008": { "desc": "BABUCHA ROSAS SOFT SHELL DAMA", "proveedores": ["Armesto Maria Eugenia"] }, "7798331470540": { "desc": "BOLSO DUOMO BAG 19 LTS GR", "proveedores": ["ARTICULOS PROMOCIONALES SA"] }, "7798385662892": { "desc": "MOCHILA TRAFUL", "proveedores": ["ARTICULOS PROMOCIONALES SA"] }, "7798385666784": { "desc": "BOTELLA HYDRA GO 750ML", "proveedores": ["ARTICULOS PROMOCIONALES SA"] }, "7799176003306": { "desc": "BOLSO REMANSO", "proveedores": ["ARTICULOS PROMOCIONALES SA"] }, "811122092": { "desc": "REMERA PETUNIA", "proveedores": ["C D Way S.A."] }, "811122112": { "desc": "CAMISA JAUREGUI POPLIN", "proveedores": ["TORRES RODRIGO SEBASTIAN"] }, "811122263": { "desc": "CAMISA RAUCH BRODERY", "proveedores": ["AZUL PATAGONIA"] }, "811122315": { "desc": "CAMISA LUZ", "proveedores": ["AZUL PATAGONIA"] }, "811124004": { "desc": "CAMISA MAIZANI M/L POPLIN Y FIBRANA", "proveedores": ["AZUL PATAGONIA"] }, "811124033": { "desc": "CAMISA CLARA POPLIN RAYAS", "proveedores": ["TORRES RODRIGO SEBASTIAN"] }, "811138001": { "desc": "POLO TREBOL BLANCO", "proveedores": ["C D Way S.A."] }, "811140064": { "desc": "REMERA ALGODONILLO", "proveedores": ["C D Way S.A."] }, "811140065": { "desc": "REMERA PUERTO PIRAMIDES", "proveedores": ["C D Way S.A."] }, "811168026": { "desc": "REMERA CATEDRAL", "proveedores": ["C D Way S.A."] }, "811500000": { "desc": "CAMISA MAIZANI DENIM M/L", "proveedores": ["TORRES RODRIGO SEBASTIAN"] }, "811505001": { "desc": "CAMISA BASICA MAIZANI POPLIN LISO", "proveedores": ["AZUL PATAGONIA"] }, "811508009": { "desc": "POLO TREBOL ROJO", "proveedores": ["C D Way S.A."] }, "811527004": { "desc": "CAMISA BASICA 70/30 MAIZANI OXFORD RAYADO", "proveedores": ["AZUL PATAGONIA"] }, "811533007": { "desc": "CAMISA BASICA MAIZANI POPLIN RAYADO", "proveedores": ["AZUL PATAGONIA"] }, "812122225": { "desc": "BOMBACHA MARTINA", "proveedores": ["RIEMERSO SA"] }, "812506036": { "desc": "PANTALON CUMBRES DENIM", "proveedores": ["RIEMERSO SA"] }, "842135004": { "desc": "PASCHMINA A CUADROS", "proveedores": ["J.S. Purpura S.R.L."] }, "844134010": { "desc": "CINTO 15MM", "proveedores": ["Pionera S.A."] }, "844134013": { "desc": "CINTO CANELO FLOTER 30MM", "proveedores": ["Pionera S.A."] }, "844134015": { "desc": "CINTO JAZMIN 30MM", "proveedores": ["Pionera S.A."] }, "882106012": { "desc": "MOCHILA PEHUEN CO", "proveedores": ["Pionera S.A."] }, "882106013": { "desc": "BOLSO PEHUEN CO", "proveedores": ["Pionera S.A."] }, "944122002": { "desc": "FAJA GUARDA PAMPA NIÑO", "proveedores": ["Corbellini Pablo Andres"] }, "A004": { "desc": "PANTALON BAHIA CLASICO 5 BOLS. H. PAMPERO", "proveedores": ["RIEMERSO SA"] }, "A200": { "desc": "PANTALON ARECO GABARDINA C/LYCRA", "proveedores": ["RIEMERSO SA"] }, "I004": { "desc": "CHALECO BASICO H. POLAR C/BOLS. PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I005": { "desc": "CAMPERA BASICA H.POLAR C/BOLS. PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I007": { "desc": "CHALECO BASICO TERMICO TRK PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I013": { "desc": "TRAJE DE LLUVIA BIL VEX", "proveedores": ["BAC-DALL ARGENTINA SA"] }, "I026": { "desc": "MAMELUCO MANGA RANGLAN H. PAMPERO AZUL (50-60)", "proveedores": ["MACATA SA"] }, "I042": { "desc": "CAMPERA ANORAK TERMICA TRUCKER PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I043": { "desc": "CAMPERA PARKA BIL VEX", "proveedores": ["BAC-DALL ARGENTINA SA"] }, "I044": { "desc": "CAMPERA DRIVER BIL VEX PREMIUM CORTA", "proveedores": ["BAC-DALL ARGENTINA SA"] }, "I051": { "desc": "BOTA PETROLERA CLASICA PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I060": { "desc": "BOTA PAMPERO JOB MASTER C.LARGA", "proveedores": ["INTENSIVO SA"] }, "I062": { "desc": "BOTA PAMPERO JOB MASTER CON PUNTERA", "proveedores": ["INTENSIVO SA"] }, "I065": { "desc": "BOTA NAUTICA C/CUELLO PVC C.LARGA PAMPERO", "proveedores": ["INTENSIVO SA"] }, "I115": { "desc": "PANTALON CAZADOR CARGO II H. PAMPERO GRANDE (56-70)", "proveedores": ["MACATA SA"] }, "I119": { "desc": "BERMUDA CARGO H. PAMPERO", "proveedores": ["MACATA SA"] }, "I125": { "desc": "CAMISA DENIM FAC TOWN", "proveedores": ["FAC TOWN"] }, "I207": { "desc": "BOTIN PA-709 C/BOX PU BIDENSIDAD", "proveedores": ["DENEB SA"] }, "I213": { "desc": "BOTIN 1709 C/FLOR PU BIDENSIDAD", "proveedores": ["DENEB SA"] }, "I272": { "desc": "BOTIN FUNDIDOR ELAS. 2519 S/PUNTA", "proveedores": ["DENEB SA"] }, "I307": { "desc": "ZAPATILLA P1269 C/PUNTA", "proveedores": ["DENEB SA"] }, "I312": { "desc": "ZAPATO 1609 C/FLOR C/PUNTA", "proveedores": ["DENEB SA"] }, "I322": { "desc": "BOTIN ALENKE (2799) PAMPERO C/P", "proveedores": ["DENEB SA"] }, "I326": { "desc": "CAMPERA DESCARNE SOLDADOR (S-3XL)", "proveedores": ["CANOR - NOGUERA CARLOS JAVIER"] }, "I345": { "desc": "BOTA JOB MASTER PVC PAMPERO BLANCA", "proveedores": ["INTENSIVO SA"] }, "I350": { "desc": "BOMBACHA LISA HOMBRE PAMPERO (56-60)", "proveedores": ["MACATA SA"] }, "I352": { "desc": "BOMBACHA LISA H.PAMPERO AZUL (56-60)", "proveedores": ["MACATA SA"] }, "I368": { "desc": "BALIZA INTERMITENTE P/CONO GRANDE", "proveedores": ["SIN MARCA"] }, "I380": { "desc": "ZAP. P35 C/FLOR S/PUNTA", "proveedores": ["TKW S.A."] }, "I401": { "desc": "TRAJE PREMIUM MOTO STYLE PAMPERO", "proveedores": ["SAFETY SOLUTION SA"] }, "I461": { "desc": "BOTIN 1709 BLANCO C/FLOR C/PUNTA", "proveedores": ["DENEB SA"] }, "I462": { "desc": "BOTIN BIDENSIDAD C/P P 901 DN PAMPERO", "proveedores": ["TKW S.A."] }, "I479": { "desc": "PANTALON JEAN INDUS. WORKER", "proveedores": ["MACATA SA"] }, "I545": { "desc": "BOTIN PAMPERO MARRON C/P P41FM", "proveedores": ["TKW S.A."] }, "I546": { "desc": "BOTIN PAMPERO MARRON SIN PUNTERA P40FM", "proveedores": ["TKW S.A."] }, "I548": { "desc": "BOTIN PAMPERO CUEROBOX C/P P91 BIDENSIDAD", "proveedores": ["TKW S.A."] }, "I564": { "desc": "BOTIN P61 CUERO FLOR BIDENSIDAD C/PUNTA", "proveedores": ["TKW S.A."] }, "I591": { "desc": "PANT. PAMPERO INDUS. H. JEAN (52-60)", "proveedores": ["MACATA SA"] }, "I624": { "desc": "TRAJE DE LLUVIA SLAPPA", "proveedores": ["RINOTEC SRL"] }, "I739": { "desc": "TRAJE DE LLUVIA PREMIUM BIL-VEX", "proveedores": ["BAC-DALL ARGENTINA SA"] }, "I91BR": { "desc": "BOTIN PAMPERO BIDENS. BR 9001-3001", "proveedores": ["TKW S.A."] }, "IC013": { "desc": "CAMISA DE TRABAJO H.M/L PAMPERO MED.(50-56)", "proveedores": ["MACATA SA"] }, "IC014": { "desc": "CAMISA DE TRABAJO H.M/L PAMPERO GRANDE(58-70)", "proveedores": ["MACATA SA"] }, "IC016": { "desc": "CAMISA DE TRAB H.M/L PAMPERO AZUL M(50-56)", "proveedores": ["MACATA SA"] }, "IC017": { "desc": "CAMISA DE TRAB H.M/L PAMPERO AZUL G(58-70)", "proveedores": ["MACATA SA"] }, "IR123": { "desc": "PONCHO RESERO ECONOMICO", "proveedores": ["SIN MARCA"] }, "N019": { "desc": "BOMBACHA LISA NIÑO PAMPERO", "proveedores": ["MACATA SA"] }, "PA3010": { "desc": "ZAPATILLA 3010 PAMPERO TREKKING", "proveedores": ["DENEB SA"] }, "RI249": { "desc": "BOXER PAMPERO", "proveedores": ["C D Way S.A."] }, "U007": { "desc": "CAMISA ESTANCIERA Hombre. M/L PAMPERO", "proveedores": ["CITEX SRL"] }, "U011": { "desc": "ALPARGATA REFORZADA ADULTO PAMPERO", "proveedores": ["CITEX SRL"] }, "U030": { "desc": "BERMUDA CONDORES PAMPERO", "proveedores": ["CITEX SRL"] }, "U034": { "desc": "PANTALON CARGO RIPSTOP CH (38-54) PAMPERO", "proveedores": ["MACATA SA"] }, "U056": { "desc": "PANT. PAMPERO INDUS. H. JEAN (38-50)", "proveedores": ["MACATA SA"] }, "U063": { "desc": "PANTALON BAHIA POPLIN C/LYCRA PAMPERO", "proveedores": ["RIEMERSO SA"] }, "U070": { "desc": "CHALECO TRELEW H. MATELASEE PAMPERO", "proveedores": ["FOOTWEAR S.R.L"] }, "U084": { "desc": "CINTO COIHUE LISO 40 ENGRASADO PAMPERO", "proveedores": ["Pionera S.A."] }, "U088": { "desc": "CINTO TAPIAL H. 40 CUERO PAMPERO", "proveedores": ["Pionera S.A."] }, "U089": { "desc": "CINTO CAVEN SUELA 40 MM PAMPERO", "proveedores": ["Pionera S.A."] }, "U091": { "desc": "BILLETERA ALERCE H. COMB. LONA PAMPERO", "proveedores": ["Pionera S.A."] }, "U102": { "desc": "BOMBACHA LISA MUJER PAMPERO", "proveedores": ["MACATA SA"] }, "U11122003": { "desc": "CAMISA CAMPO", "proveedores": ["Lopez Omar Alexis"] }, "U11157000": { "desc": "CAMISA RIPSTOP", "proveedores": ["Lopez Omar Alexis"] }, "U122": { "desc": "PANTALON BARRACAS CLASICO M. PAMPERO", "proveedores": ["RIEMERSO SA"] }, "U123": { "desc": "PANT. CANDELARIA M. C/LYCRA PAMPERO", "proveedores": ["RIEMERSO SA"] }, "U145": { "desc": "PANTALON CARGO ELASTIZADO PAMPERO FIT", "proveedores": ["MACATA SA"] }, "U159": { "desc": "CHALECO PEHUEN PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "U176": { "desc": "BOMBACHA OLIVERA H. POPLIN", "proveedores": ["RIEMERSO SA"] }, "U2000": { "desc": "BOTIN TREKKING LANIN", "proveedores": ["INTENSIVO SA"] }, "U2001": { "desc": "BOTIN TREKKIN TRONADOR", "proveedores": ["INTENSIVO SA"] }, "U2003": { "desc": "ZAPATILLA TREKKING OTTO", "proveedores": ["INTENSIVO SA"] }, "U209": { "desc": "PANTALON CARGO RIPSTOP GR (56-60) PAMPERO", "proveedores": ["MACATA SA"] }, "U237": { "desc": "CINTO YATAY BORD. ROMBO 25 PAMPERO", "proveedores": ["Pionera S.A."] }, "U24001D": { "desc": "CAMISA MAIZANI LISO", "proveedores": ["AZUL PATAGONIA"] }, "U325": { "desc": "TERMERA CUERO OLMOS", "proveedores": ["Pionera S.A."] }, "U371": { "desc": "BOTIN RURAL ARRIERO", "proveedores": ["TKW S.A."] }, "U372": { "desc": "BOTIN RURAL RODEO", "proveedores": ["TKW S.A."] }, "U392": { "desc": "CINTO LARREA BORDADO 35MM", "proveedores": ["Pionera S.A."] }, "U396": { "desc": "NECESSAIRE PICABUEY LONA CHICO", "proveedores": ["Pionera S.A."] }, "U411": { "desc": "PANTALON DAMA CARGO DEL NORTE", "proveedores": ["CITEX SRL"] }, "U41160000": { "desc": "AUSTRALIANO CLASICO", "proveedores": ["Mel Sombreros S.R.L."] }, "U41160001": { "desc": "AUSTRALIANO CAZA Y PESCA", "proveedores": ["Mel Sombreros S.R.L."] }, "U41171004": { "desc": "AUSTRALIANO PALMA VERDE", "proveedores": ["Mel Sombreros S.R.L."] }, "U415": { "desc": "ALPARGATA YUTE REFORZADA", "proveedores": ["CITEX SRL"] }, "U433": { "desc": "NECESSAIRE PICABUEY LONA GRANDE", "proveedores": ["PAMPERO"] }, "U454": { "desc": "BOMBACHA ALUMINE M.POPLIN PAMP.", "proveedores": ["RIEMERSO SA"] }, "U596": { "desc": "CAMISA CAIRO FAST DRY", "proveedores": ["MACATA SA"] }, "U601": { "desc": "CHALECO CANVAS", "proveedores": ["MACATA SA"] }, "U616": { "desc": "FAJA TRINCADA 9CM", "proveedores": ["Corbellini Pablo Andres"] }, "U751": { "desc": "CAMPERA SOFTSHELL PAMPERO IND.", "proveedores": ["RANQUEL DEL PLATA SA"] }, "U82106000": { "desc": "MOCHILA EZEIZA", "proveedores": ["Pionera S.A."] }, "U82106001": { "desc": "MOCHILA MAR DEL PLATA", "proveedores": ["Pionera S.A."] }, "I010": { "desc": "BUZO BASICO H.FRIZA PAMPERO", "proveedores": ["GUADAL RM SRL"] }, "I012": { "desc": "CAPA DE LLUVIA BIL VEX", "proveedores": ["BAC-DALL ARGENTINA SA"] }, "I029": { "desc": "PANTALON TRUCKER TERMICO PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I099": { "desc": "BOMBACHA URION H.LIVIANA PAMPERO", "proveedores": ["MACATA SA"] }, "I117": { "desc": "PANTALON CAZ. CARGO II H. PAMPERO AZUL CH (36-54)", "proveedores": ["MACATA SA"] }, "I118": { "desc": "PANTALON CAZ. CARGO II H. PAMPER AZUL GD (56-70)", "proveedores": ["MACATA SA"] }, "I218": { "desc": "PANTALON CARGO DAMA PAMPERO", "proveedores": ["MACATA SA"] }, "I351": { "desc": "BOMBACHA LISA H. PAMPERO AZUL (38-54)", "proveedores": ["MACATA SA"] }, "I382": { "desc": "JEAN DAMA IND. ELASTIZADO PAMPERO", "proveedores": ["MACATA SA"] }, "I503": { "desc": "CHALECO MINERO REFLECTIVO PAMPERO", "proveedores": ["MACATA SA"] }, "I508": { "desc": "BERMUDA RIPSTOP PAMPERO CH. (38-54)", "proveedores": ["MACATA SA"] }, "I585": { "desc": "CAMISA DE TRAB. H M/L JEAN PAMPERO (50-60)", "proveedores": ["MACATA SA"] }, "I606": { "desc": "BOTIN P401 BOX C/PUNTA PU AMARILLA", "proveedores": ["DENEB SA"] }, "U036": { "desc": "CAMISA OXFORD H. M/L PLUSNORTE", "proveedores": ["Pampenorte S.R.L."] }, "U100": { "desc": "CAMISA ESTANCIERA Mujer M/L PAMPERO", "proveedores": ["CITEX SRL"] }, "U150": { "desc": "TERMO IGUAZU 1.1 LIT. PAMPERO", "proveedores": ["ARTICULOS PROMOCIONALES SA"] }, "HC211024": { "desc": "CHALECO TRIP", "proveedores": ["MACATA SA"] }, "121134004": { "desc": "BOTIN HUEPIL 2701 PAMPERO CUERO FLOR C/P BIDENSIDAD", "proveedores": ["DENEB SA"] }, "I052": { "desc": "ZAPATO CONSTRUCTOR C/P PU PAMPERO", "proveedores": ["PAMPERO"] }, "I108": { "desc": "GUANTE REFORCER C/KEVLAR", "proveedores": ["PAMPERO"] }, "I560": { "desc": "BOTIN BAQUEANO S/P PAMPERO", "proveedores": ["RANQUEL DEL PLATA SA"] }, "I038": { "desc": "PANTALON DE TRAB. H. PAMPERO AZUL CH(36-60)", "proveedores": ["MACATA SA"] } };
+
+  const ALL_PROVEEDORES = ["ARTICULOS PROMOCIONALES SA","AZUL PATAGONIA","Armesto Maria Eugenia","BAC-DALL ARGENTINA SA","BREA MARIA PAULA","C D Way S.A.","CANOR - NOGUERA CARLOS JAVIER","CITEX SRL","Corbellini Pablo Andres","Coverline SRL","DENEB SA","ELIHO TEXTIL S.R.L","FAC TOWN","FOOTWEAR S.R.L","GAMISOL Y CIA SA","GUADAL RM SRL","Guffanti Silvia Helena","INDUSTRIAL ZONDA SA","INTENSIVO SA","J.S. Purpura S.R.L.","La Maquinola","La Pettit S.A.","Lopez Omar Alexis","MACATA SA","MP NEGOCIOS ARGENTINA SA","Mel Sombreros S.R.L.","PADREVECCHI EDITH AIDA","PAMPERO","Pampenorte S.R.L.","Pionera S.A.","RANQUEL DEL PLATA SA","RIEMERSO SA","RINOTEC SRL","Recalde Gaston Alberto","SAFETY SOLUTION SA","SIN MARCA","TKW S.A.","TORRES RODRIGO SEBASTIAN","Total Protect S. R. L.","Zeaiter Juan Sarquis"];
+
+  // Mapa inverso: descripción normalizada → código de catálogo
+  const CATALOG_BY_DESC = {};
+  Object.entries(CATALOG).forEach(([code, val]) => {
+    if (val.desc) CATALOG_BY_DESC[norm(val.desc)] = code;
+  });
+
+  const COLOR_HEX_PC = {'BL':'#f5f5f5','NE':'#222','MA':'#8B4513','AZ':'#2563eb','RO':'#ef4444','VE':'#16a34a','GR':'#9ca3af','AM':'#eab308','NA':'#f97316','BE':'#d4a574','CE':'#a0c4ff','LI':'#a3e635','VI':'#7c3aed','RJ':'#dc2626','I0':'#7dd3fc'};
+
+  const CODIGO_ALIAS = {
+    'I115': 'I116', 'I117': 'I116', 'I118': 'I116',
+    'I350': 'I102', 'I351': 'I102', 'I352': 'I102',
+    'I038': 'I036',
+    'IC013': 'IC012', 'IC014': 'IC012', 'IC015': 'IC012', 'IC016': 'IC012', 'IC017': 'IC012'
+  };
+  const ALIAS_DESC = {
+    'I116': 'PANTALON CAZADOR CARGO II H. PAMPERO',
+    'I102': 'BOMBACHA LISA HOMBRE PAMPERO',
+    'I036': 'PANTALON DE TRABAJO H. PAMPERO',
+    'IC012': 'CAMISA DE TRABAJO H.M/L PAMPERO'
+  };
+
+  // ═══════════════════════════════════════════════════════════
+  // STATE
+  // ═══════════════════════════════════════════════════════════
+  let API_KEY = '', TOKEN = '', BOARD_ID = '', SHEETS_ID = '', SHEETS_GID = '';
+  let VENTAS_SHEETS_ID = '', VENTAS_PUB_ID = '', VENTAS_GID = '';
+  let STOCK_PUB_ID = '';
+  let allCards = [], allLists = [];
+  let stockData = [];
+  let ventasData = [], ventasHeaders = [], ventasColTypes = [];
+  let ventasSearch = '';
+  let vFechaDesde = '', vFechaHasta = '';
+  let vVendedores = new Set();
+  let vArticulosFilter = new Set();
+  let vArticuloSearch = '';
+  let _vCharts = {};
+  let vColoresFilter = new Set();
+  let vTallesFilter  = new Set();
+  let vListaFilter   = new Set();
+  let vOrigenFilter  = new Set();
+  let vProveedoresFilter = new Set();
+  let vProveedorSearch = '';
+  let vMesRapido     = '';
+  let debugLog = [];
+  let activeTabId = 'stock';
+
+  // Stock filters
+  let sfSearch = '', sfSelectedArticulos = new Set(), sfProveedor = '', sfColor = '', sfTalle = '';
+
+  // ═══════════════════════════════════════════════════════════
+  // UTILS
+  // ═══════════════════════════════════════════════════════════
+  function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+  // Lookup O(1) en lugar de O(n) con find()
+  const CATALOG_UPPER = Object.fromEntries(Object.entries(CATALOG).map(([k,v]) => [k.toUpperCase(), v]));
+  function getCatalog(codigo) {
+    if (!codigo) return null;
+    return CATALOG_UPPER[codigo.toUpperCase()] || null;
+  }
+
+  function parseSKU(skuStr) {
+    if (!skuStr) return { codigo: '', color: '', talle: '' };
+    const parts = skuStr.trim().split('-');
+    if (parts.length < 2) return { codigo: skuStr.trim(), color: '', talle: '' };
+    const talle = parts[parts.length - 1];
+    const color = parts[parts.length - 2];
+    const codigo = parts.slice(0, parts.length - 2).join('-');
+    return { codigo, color, talle };
+  }
+
+  function getField(map, ...keywords) {
+    const keys = Object.keys(map);
+    for (const kw of keywords) { const k = keys.find(k => k.toLowerCase() === kw.toLowerCase()); if (k) return map[k] || ''; }
+    for (const kw of keywords) { const k = keys.find(k => k.toLowerCase().includes(kw.toLowerCase())); if (k) return map[k] || ''; }
+    return '';
+  }
+
+  function buildFieldMap(customFieldItems) {
+    const map = {};
+    (customFieldItems || []).forEach(item => {
+      const def = { name: item.name || '' };
+      let value = '';
+      if (item.value) {
+        if (item.value.text !== undefined) value = item.value.text;
+        else if (item.value.number !== undefined) value = String(item.value.number);
+        else if (item.value.checked !== undefined) value = item.value.checked;
+      }
+      if (item.idCustomField) def.id = item.idCustomField;
+      const r = { name: item.idCustomField ? (fieldDefsMap[item.idCustomField] || '') : '', value };
+      if (r.name && r.value !== '') map[r.name] = r.value;
+    });
+    return map;
+  }
+
+  let fieldDefsMap = {};
+
+  function buildFieldMap2(customFieldItems, fieldDefs) {
+    const defMap = {};
+    (fieldDefs || []).forEach(f => { defMap[f.id] = f.name; });
+    const map = {};
+    (customFieldItems || []).forEach(item => {
+      const name = defMap[item.idCustomField] || '';
+      if (!name) return;
+      let value = '';
+      if (item.value) {
+        if (item.value.text !== undefined) value = item.value.text;
+        else if (item.value.number !== undefined) value = String(item.value.number);
+        else if (item.value.checked !== undefined) value = String(item.value.checked);
+      } else if (item.idValue) {
+        const fieldDef = (fieldDefs || []).find(f => f.id === item.idCustomField);
+        if (fieldDef && fieldDef.options) {
+          const opt = fieldDef.options.find(o => o.id === item.idValue);
+          if (opt) value = opt.value && opt.value.text ? opt.value.text : '';
+        }
+      }
+      if (value !== '') map[name] = value;
+    });
+    return map;
+  }
+
+  function extractSKUs(map) {
+    const skus = [];
+    for (let i = 1; i <= 10; i++) {
+      const skuVal = getField(map, `Falta SKU ${i}`, `Falta SKU${i}`);
+      if (!skuVal) continue;
+      const qty = getField(map, `Cantidad SKU ${i}`, `Cantidad SKU${i}`);
+      const status = getField(map, `Status SKU ${i}`, `Status SKU${i}`);
+      skus.push({ sku: skuVal.trim(), qty: qty.trim(), status: status.trim() });
+    }
+    return skus;
+  }
+
+  function requiresCompra(skus) {
+    return skus.some(s => { if (!s.sku) return false; const st = (s.status || '').toLowerCase(); return !st || st.includes('sin'); });
+  }
+
+  function diasDesdeCreacion(cardId) {
+    if (!cardId) return null;
+    try { return Math.floor((Date.now() - parseInt(cardId.substring(0, 8), 16) * 1000) / 86400000); } catch { return null; }
+  }
+
+  function diasChip(n) {
+    if (n === null || n === undefined) return '<span style="color:var(--muted)">—</span>';
+    const cls = n < 10 ? 'dias-green' : n <= 20 ? 'dias-yellow' : 'dias-red';
+    const icon = n < 10 ? '🟢' : n <= 20 ? '🟡' : '🔴';
+    return `<span class="dias-chip ${cls}">${icon} ${n}d</span>`;
+  }
+
+  function statusPill(listName) {
+    const ln = (listName || '').toLowerCase();
+    if (ln.includes('confirmad')) return '<span class="status-pill sp-confirmado">Confirmado</span>';
+    if (ln.includes('proceso')) return '<span class="status-pill sp-proceso">En proceso</span>';
+    if (ln.includes('complet')) return '<span class="status-pill sp-completo">Completado</span>';
+    if (ln.includes('despacha')) return '<span class="status-pill sp-despacho">Despachado</span>';
+    return `<span class="status-pill sp-default">${listName || '—'}</span>`;
+  }
+
+  function skuClass(status) {
+    const s = (status || '').toLowerCase();
+    if (s.includes('complet')) return 'sku-ok';
+    if (s.includes('pedido')) return 'sku-pedido';
+    return 'sku-sin-pedir';
+  }
+
+  function abcBadge(abc, pct, cum) {
+    const cls = abc === 'A' ? 'abc-a' : abc === 'B' ? 'abc-b' : 'abc-c';
+    const rec = abc === 'A' ? 'Prioridad alta' : abc === 'B' ? 'Mantener' : 'Revisar';
+    return `<span class="${cls}">${abc}</span> <span style="font-size:.62rem;color:var(--muted);font-family:var(--mono)">${pct.toFixed(1)}% · acum.${cum.toFixed(1)}% · ${rec}</span>`;
+  }
+
+  function stockBadge(qty) {
+    const n = Math.round(qty);
+    if (n > 5) return `<span class="stock-ok">${n}</span>`;
+    if (n > 0) return `<span class="stock-low">${n}</span>`;
+    if (n === 0) return `<span class="stock-zero">0</span>`;
+    return `<span class="stock-neg">${n}</span>`;
+  }
+
+  // Badge con color basado en cobertura de demanda (para Plan de Compras)
+  function stockBadgeCoverage(stockVal, pi) {
+    const n = Math.round(stockVal);
+    if (!pi) return stockBadge(stockVal);
+    const demanda = (pi.demandaProyectada || 0) + (pi.faltantesTrello || 0);
+    if (n < 0) return `<span class="stock-neg">${n}</span>`;
+    if (demanda <= 0) return stockBadge(stockVal); // sin demanda: lógica de cantidad
+    const nec = pi.necesidad || 0;
+    if (nec <= demanda * 0.05) return `<span class="stock-ok">${n}</span>`;   // verde: cubre ≥95% demanda
+    if (nec <= demanda * 0.25) return `<span class="stock-low">${n}</span>`;  // amarillo: 5-25% corto
+    return `<span class="stock-neg">${n}</span>`;                              // rojo: >25% corto
+  }
+
+  // Encuentra el plan item que corresponde a una celda del stock (stock color/talle → ventas color/talle)
+  function findPlanItemForCell(planKey, color, talle, planItems) {
+    if (!planItems || !planItems.length) return null;
+    const mkKey = (cod, col, tal) =>
+      `${resolveStockCode(cod)}|${String(col||'').toUpperCase()}|${String(tal||'').toUpperCase()}`;
+    const targetKey = mkKey(planKey, color, talle);
+    // Match exacto por clave de stock
+    const exact = planItems.find(i => mkKey(i.codKey, i.color, i.talle) === targetKey);
+    if (exact) return exact;
+    // Solo hacer fallback si hay exactamente 1 item y no tiene color/talle (ventas sin desglose)
+    if (planItems.length === 1 && !planItems[0].color && !planItems[0].talle) return planItems[0];
+    return null;
+  }
+
+  // ── Stock cross-reference ──
+  function resolveStockCode(codigo) {
+    const up = codigo.toUpperCase();
+    if (CODIGO_ALIAS[up]) return CODIGO_ALIAS[up].toUpperCase();
+    if (getCatalog(up)) return up;
+    const byDesc = CATALOG_BY_DESC[norm(codigo)];
+    if (byDesc) return (CODIGO_ALIAS[byDesc.toUpperCase()] || byDesc).toUpperCase();
+    return up;
+  }
+  // Caché de resolveStockCode — se limpia cuando cambia stockData
+  const _rscCache = new Map();
+  const _resolveStockCode = resolveStockCode;
+  resolveStockCode = c => { if (_rscCache.has(c)) return _rscCache.get(c); const r = _resolveStockCode(c); _rscCache.set(c, r); return r; };
+
+  // Índice inverso de stockData: canonKey|COLOR|TALLE → stock total
+  // Se construye una sola vez al cargar y se usa en lookupStock
+  let _stockIndex = null;
+  function buildStockIndex() {
+    _stockIndex = {};
+    stockData.forEach(r => {
+      const k = `${resolveStockCode(r.articulo)}|${r.color.toUpperCase()}|${String(r.talle).toUpperCase()}`;
+      _stockIndex[k] = (_stockIndex[k] || 0) + r.stock;
+    });
+  }
+  function lookupStock(codigo, color, talle) {
+    if (!_stockIndex) buildStockIndex();
+    const k = `${resolveStockCode(codigo)}|${color.toUpperCase()}|${String(talle).toUpperCase()}`;
+    return _stockIndex[k] || 0;
+  }
+
+  function xrefPill(stockQty, needed) {
+    const n = Math.round(stockQty);
+    const q = parseFloat(needed) || 1;
+    if (n >= q) return `<span class="xref-ok">✓ Stock: ${n} disp.</span>`;
+    if (n > 0) return `<span class="xref-partial">⚡ Parcial: ${n} en stock</span>`;
+    return `<span class="xref-none">✗ Sin stock</span>`;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // LOG / DEBUG
+  // ═══════════════════════════════════════════════════════════
+  function log(msg) {
+    debugLog.push(msg);
+    const el = document.getElementById('debugPanel');
+    if (el) { el.innerHTML = debugLog.slice(-40).map(l => `<div>${l}</div>`).join(''); el.scrollTop = el.scrollHeight; }
+  }
+  function toggleDebug() {
+    const el = document.getElementById('debugPanel');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // TRELLO API
+  // ═══════════════════════════════════════════════════════════
+  function api(endpoint) {
+    const sep = endpoint.includes('?') ? '&' : '?';
+    return fetch(`https://api.trello.com/1${endpoint}${sep}key=${API_KEY}&token=${TOKEN}`)
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // GOOGLE SHEETS — STOCK (gviz rango real B:I + fallbacks)
+  // ═══════════════════════════════════════════════════════════
+  function parseStockNumber(v) {
+    if (v === null || v === undefined) return 0;
+    if (typeof v === 'number') return v;
+    const s = String(v).trim();
+    if (!s) return 0;
+    // Soporta formato argentino: 1.234,50 / -3,00 y formato simple: 1234.50
+    const cleaned = s.includes(',')
+      ? s.replace(/\./g, '').replace(',', '.').replace(/[^0-9.\-]/g, '')
+      : s.replace(/[^0-9.\-]/g, '');
+    const n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function cleanStockText(v) {
+    return String(v ?? '').replace(/\u00a0/g, ' ').trim();
+  }
+
+  function makeStockRow({ articulo, desc, color, colorDesc, talle, cordoba2, cordoba }) {
+    const art = cleanStockText(articulo);
+    if (!art || norm(art) === 'articulo') return null;
+    const info = getCatalog(art);
+    return {
+      articulo: art,
+      desc: cleanStockText(desc),
+      color: cleanStockText(color),
+      colorDesc: cleanStockText(colorDesc),
+      talle: cleanStockText(talle),
+      stock: parseStockNumber(cordoba) + parseStockNumber(cordoba2),
+      proveedores: info ? info.proveedores : []
+    };
+  }
+
+  function applyStockRows(rawRows, sourceLabel) {
+    let omittedHeader = 0, omittedNoArticulo = 0;
+    stockData = rawRows.map(r => {
+      const row = makeStockRow(r);
+      if (!row) {
+        const art = cleanStockText(r.articulo);
+        if (norm(art) === 'articulo') omittedHeader++;
+        else omittedNoArticulo++;
+      }
+      return row;
+    }).filter(Boolean);
+
+    _stockIndex = null; _rscCache.clear(); _pcCache = null; _pcArtCache = null;
+    const first = stockData[0] ? `${stockData[0].articulo}-${stockData[0].color}-${stockData[0].talle}` : '—';
+    const last = stockData[stockData.length - 1] ? `${stockData[stockData.length - 1].articulo}-${stockData[stockData.length - 1].color}-${stockData[stockData.length - 1].talle}` : '—';
+    log(`✓ Stock ${sourceLabel}: ${stockData.length} filas útiles / ${rawRows.length} filas crudas (${omittedNoArticulo} sin Artículo, ${omittedHeader} encabezados). Primero: ${first}. Último: ${last}`);
+  }
+
+  function applyStockCSV(rows, sourceLabel = 'CSV') {
+    const headers = (rows[0] || []).map(h => norm(h));
+    const findCol = (...names) => {
+      const wanted = names.map(norm);
+      for (const w of wanted) {
+        const exact = headers.findIndex(h => h === w);
+        if (exact >= 0) return exact;
+      }
+      for (const w of wanted) {
+        const partial = headers.findIndex(h => h.includes(w));
+        if (partial >= 0) return partial;
+      }
+      return -1;
+    };
+
+    const idx = {
+      articulo: findCol('articulo', 'artículo', 'codigo', 'código', 'sku'),
+      desc: findCol('articulo descripcion', 'artículo descripción', 'descripcion articulo', 'descripción articulo'),
+      color: findCol('color'),
+      colorDesc: findCol('color descripcion', 'color descripción', 'descripcion color', 'descripción color'),
+      talle: findCol('talle', 'talla'),
+      cordoba2: findCol('cordoba2', 'córdoba2'),
+      cordoba: findCol('cordoba', 'córdoba')
+    };
+
+    // Fallback posicional del reporte zNube: A Grupo, B Artículo, C Desc, D Color, E Color Desc, F Talle, G Talle Desc, H CORDOBA2, I CORDOBA
+    if (idx.articulo < 0 && (rows[0] || []).length >= 9) {
+      idx.articulo = 1; idx.desc = 2; idx.color = 3; idx.colorDesc = 4; idx.talle = 5; idx.cordoba2 = 7; idx.cordoba = 8;
+    }
+    log(`Stock ${sourceLabel}: columnas idx art=${idx.articulo}, desc=${idx.desc}, color=${idx.color}, talle=${idx.talle}, cordoba2=${idx.cordoba2}, cordoba=${idx.cordoba}`);
+
+    const rawRows = rows.slice(1)
+      .filter(row => row && row.some(c => cleanStockText(c) !== ''))
+      .map(row => ({
+        articulo: idx.articulo >= 0 ? row[idx.articulo] : '',
+        desc: idx.desc >= 0 ? row[idx.desc] : '',
+        color: idx.color >= 0 ? row[idx.color] : '',
+        colorDesc: idx.colorDesc >= 0 ? row[idx.colorDesc] : '',
+        talle: idx.talle >= 0 ? row[idx.talle] : '',
+        cordoba2: idx.cordoba2 >= 0 ? row[idx.cordoba2] : '',
+        cordoba: idx.cordoba >= 0 ? row[idx.cordoba] : ''
+      }));
+
+    applyStockRows(rawRows, sourceLabel);
+  }
+
+  function gvizJsonp(url, timeoutMs = 15000) {
+    return new Promise((resolve, reject) => {
+      const cb = '__gviz_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+      const sep = url.includes('?') ? '&' : '?';
+      const finalUrl = `${url}${sep}tqx=out:json;responseHandler:${cb}&_=${Date.now()}`;
+      log(`Fetching ${finalUrl.replace(/responseHandler:[^&]+/, 'responseHandler:CB')}`);
+      const script = document.createElement('script');
+      const cleanup = () => { try { delete window[cb]; } catch(e) { window[cb] = undefined; } script.remove(); };
+      const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout al cargar Sheets.')); }, timeoutMs);
+      window[cb] = data => { clearTimeout(timer); cleanup(); resolve(data); };
+      script.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error('Error al cargar script de Sheets — verificá que la hoja sea pública.')); };
+      script.src = finalUrl;
+      document.head.appendChild(script);
+    });
+  }
+
+  function rowsFromGvizTable(data, sourceLabel) {
+    if (!data || data.status === 'error') {
+      throw new Error('Error de Sheets: ' + ((data && data.errors) || []).map(e => e.message).join(', '));
+    }
+    const rows = (data.table && data.table.rows) ? data.table.rows : [];
+    const rawRows = [];
+    rows.forEach(row => {
+      const c = row.c || [];
+      // Cuando pedimos range=B:I, las posiciones quedan:
+      // 0 Artículo, 1 Desc, 2 Color, 3 Color Desc, 4 Talle, 5 Talle Desc, 6 CORDOBA2, 7 CORDOBA
+      const cell = i => (c[i] && c[i].v !== undefined) ? c[i].v : '';
+      const obj = {
+        articulo: cell(0),
+        desc: cell(1),
+        color: cell(2),
+        colorDesc: cell(3),
+        talle: cell(4),
+        cordoba2: cell(6),
+        cordoba: cell(7)
+      };
+      if ([obj.articulo, obj.desc, obj.color, obj.colorDesc, obj.talle, obj.cordoba2, obj.cordoba].some(v => cleanStockText(v) !== '')) rawRows.push(obj);
+    });
+    log(`Stock ${sourceLabel}: gviz devolvió ${rawRows.length} filas crudas`);
+    return rawRows;
+  }
+
+  async function loadStockGvizFullRange() {
+    // CLAVE: empezar en B, no en A. La columna A (Grupo) viene casi siempre vacía y puede hacer que gviz corte mal el rango.
+    const url = `https://docs.google.com/spreadsheets/d/${SHEETS_ID}/gviz/tq?gid=${SHEETS_GID}&range=B1:I10000&headers=0`;
+    const data = await gvizJsonp(url);
+    return rowsFromGvizTable(data, 'gviz rango completo B1:I10000');
+  }
+
+  async function loadStockGvizByBlocks() {
+    const PAGE = 1000;
+    let all = [];
+    for (let startRow = 1; startRow <= 20000; startRow += PAGE) {
+      const endRow = startRow + PAGE - 1;
+      const url = `https://docs.google.com/spreadsheets/d/${SHEETS_ID}/gviz/tq?gid=${SHEETS_GID}&range=B${startRow}:I${endRow}&headers=0`;
+      const data = await gvizJsonp(url);
+      const pageRows = rowsFromGvizTable(data, `gviz bloque B${startRow}:I${endRow}`);
+      all = all.concat(pageRows);
+      log(`Stock gviz bloques: B${startRow}:I${endRow} => ${pageRows.length} filas (acum ${all.length})`);
+      if (pageRows.length < PAGE) break;
+    }
+    return all;
+  }
+
+  async function fetchTextWithTimeout(url, timeoutMs = 12000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.text();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function loadStockExportCSVReal() {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEETS_ID}/export?format=csv&gid=${SHEETS_GID}&_=${Date.now()}`;
+    log(`Fetching Stock CSV real: ${url}`);
+    const text = await fetchTextWithTimeout(url);
+    const rows = parseCSV(text);
+    if (rows.length <= 1) throw new Error('CSV real vacío o insuficiente');
+    return rows;
+  }
+
+  async function loadSheetData() {
+    // Estrategia principal: gviz JSONP con rango explícito B:I.
+    // Esto mantiene lectura automática del Google Sheet y evita el bug de SELECT + LIMIT/OFFSET que cortaba filas.
+    try {
+      const rawRows = await loadStockGvizFullRange();
+      if (rawRows.length > 1) { applyStockRows(rawRows, 'gviz rango completo B1:I10000'); return; }
+      log('Stock gviz rango completo no devolvió filas suficientes, probando bloques…');
+    } catch (e) {
+      log(`Stock gviz rango completo falló (${e.message}), probando bloques…`);
+    }
+
+    try {
+      const rawRows = await loadStockGvizByBlocks();
+      if (rawRows.length > 1) { applyStockRows(rawRows, 'gviz por bloques B:I'); return; }
+      log('Stock gviz por bloques no devolvió filas suficientes, probando CSV real…');
+    } catch (e) {
+      log(`Stock gviz por bloques falló (${e.message}), probando CSV real…`);
+    }
+
+    // Fallback: CSV exportado del Sheets real. Puede fallar por CORS según navegador/permisos, por eso no es la vía principal.
+    try {
+      const rows = await loadStockExportCSVReal();
+      applyStockCSV(rows, 'CSV real export');
+      return;
+    } catch (e) {
+      log(`Stock CSV real falló (${e.message}), probando CSV publicado…`);
+    }
+
+    // Último fallback: CSV publicado. Lo dejamos solo como respaldo para no romper el tablero si gviz falla.
+    if (STOCK_PUB_ID) {
+      try {
+        const csvUrl = `https://docs.google.com/spreadsheets/d/e/${STOCK_PUB_ID}/pub?gid=${SHEETS_GID}&single=true&output=csv&_=${Date.now()}`;
+        log(`Fetching Stock CSV publicado: ${csvUrl}`);
+        const text = await fetchTextWithTimeout(csvUrl);
+        const rows = parseCSV(text);
+        if (rows.length > 1) { applyStockCSV(rows, 'CSV publicado'); return; }
+      } catch(e) {
+        log(`Stock CSV publicado falló (${e.message})`);
+      }
+    }
+
+    throw new Error('No se pudo cargar stock desde Google Sheets por ninguna vía.');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // GOOGLE SHEETS — VENTAS (gviz + CSV fallback)
+  // ═══════════════════════════════════════════════════════════
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cur = '', inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQ) {
+        if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') { inQ = true; }
+        else if (ch === ',') { row.push(cur); cur = ''; }
+        else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+        else if (ch === '\r') { /* skip */ }
+        else cur += ch;
+      }
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(c => c.trim()));
+  }
+
+  function applyVentasGviz(data) {
+    const allRows = data.table.rows || [];
+    if (!allRows.length) { ventasData = []; ventasHeaders = []; ventasColTypes = []; return; }
+    const gvizCols = data.table.cols || [];
+    // Use col labels if present, else first row
+    const hasLabels = gvizCols.some(c => c.label && c.label.trim());
+    let dataRows;
+    if (hasLabels) {
+      ventasHeaders = gvizCols.map(c => c.label || c.id || '');
+      ventasColTypes = gvizCols.map(c => c.type || 'string');
+      dataRows = allRows;
+    } else {
+      const hRow = allRows[0];
+      ventasHeaders = (hRow.c || []).map((cell, i) => (cell && cell.v != null ? String(cell.v).trim() : `Col${i+1}`));
+      ventasColTypes = gvizCols.map(c => c.type || 'string');
+      dataRows = allRows.slice(1);
+    }
+    const colCount = ventasHeaders.length;
+    ventasData = dataRows.filter(row => row && row.c).map(row => {
+      return Array.from({ length: colCount }, (_, i) => {
+        const cell = row.c ? row.c[i] : null;
+        if (!cell) return null;
+        if (cell.f && (ventasColTypes[i] === 'date' || ventasColTypes[i] === 'datetime')) return cell.f;
+        return cell.v !== undefined ? cell.v : null;
+      });
+    }).filter(row => row.some(v => v !== null && v !== ''));
+  }
+
+  async function loadVentasSheetData() {
+    // Try gviz with real spreadsheet ID first
+    if (VENTAS_SHEETS_ID) {
+      try {
+        const gvizData = await new Promise((resolve, reject) => {
+          const cb = '__gviz_v_' + Date.now();
+          const url = `https://docs.google.com/spreadsheets/d/${VENTAS_SHEETS_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&gid=${VENTAS_GID}`;
+          log(`Fetching Ventas gviz: ${url}`);
+          const script = document.createElement('script');
+          const cleanup = () => { delete window[cb]; script.remove(); };
+          const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
+          window[cb] = d => { clearTimeout(timer); cleanup(); resolve(d); };
+          script.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error('script error')); };
+          script.src = url;
+          document.head.appendChild(script);
+        });
+        if (gvizData.status !== 'error') {
+          applyVentasGviz(gvizData);
+          log(`✓ Ventas gviz: ${ventasData.length} filas — cols: ${ventasHeaders.join(', ')}`);
+          return;
+        }
+      } catch (e) {
+        log(`Ventas gviz falló (${e.message}), intentando CSV…`);
+      }
+    }
+
+    // Fallback: CSV desde URL publicada
+    const csvUrl = `https://docs.google.com/spreadsheets/d/e/${VENTAS_PUB_ID}/pub?gid=${VENTAS_GID}&single=true&output=csv`;
+    log(`Fetching Ventas CSV: ${csvUrl}`);
+    const res = await fetch(csvUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status} al cargar ventas`);
+    const text = await res.text();
+    const rows = parseCSV(text);
+    if (!rows.length) { ventasData = []; ventasHeaders = []; ventasColTypes = []; return; }
+
+    ventasHeaders = rows[0].map(h => h.trim());
+    const colCount = ventasHeaders.length;
+    ventasColTypes = Array.from({ length: colCount }, (_, i) => {
+      const samples = rows.slice(1, 21).map(r => (r[i] || '').trim()).filter(Boolean);
+      if (!samples.length) return 'string';
+      const numOk = samples.filter(s => !isNaN(s.replace(/[$.,%\s]/g,'').replace(',','.'))).length;
+      return numOk / samples.length >= 0.6 ? 'number' : 'string';
+    });
+    ventasData = rows.slice(1).map(row =>
+      Array.from({ length: colCount }, (_, i) => {
+        const raw = (row[i] ?? '').trim();
+        if (!raw) return null;
+        if (ventasColTypes[i] === 'number') {
+          const n = parseFloat(raw.replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''));
+          return isNaN(n) ? raw : n;
+        }
+        return raw;
+      })
+    ).filter(row => row.some(v => v !== null && v !== ''));
+
+    log(`✓ Ventas CSV: ${ventasData.length} filas — cols: ${ventasHeaders.join(', ')}`);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // TRELLO DATA LOAD
+  // ═══════════════════════════════════════════════════════════
+  async function loadTrelloData() {
+    const [lists, fields, cards] = await Promise.all([
+      api(`/boards/${BOARD_ID}/lists?`),
+      api(`/boards/${BOARD_ID}/customFields?`),
+      api(`/boards/${BOARD_ID}/cards?customFieldItems=true&fields=name,idList,dateLastActivity,shortUrl&`)
+    ]);
+    allLists = lists;
+    const fieldDefs = fields;
+    log(`✓ Trello: ${lists.length} listas, ${fields.length} campos, ${cards.length} tarjetas`);
+
+    allCards = cards.map(c => {
+      const map = buildFieldMap2(c.customFieldItems, fieldDefs);
+      const skus = extractSKUs(map);
+      const listName = (lists.find(l => l.id === c.idList) || {}).name || 'Sin lista';
+      return {
+        ...c, listName,
+        diasCreacion: diasDesdeCreacion(c.id),
+        map, skus,
+        hasFalt: requiresCompra(skus),
+        customVal: getField(map, 'Customización', 'Customizacion'),
+        vendedor: getField(map, 'Vendedor'),
+        nOrden: getField(map, 'Numero de Orden', 'Número de Orden'),
+        pago: getField(map, 'Pago'),
+        entrega: getField(map, 'Entrega'),
+        facturacion: getField(map, 'Facturación', 'Facturacion'),
+        cobro: getField(map, 'Cobro'),
+      };
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // COMBINED LOAD
+  // ═══════════════════════════════════════════════════════════
+  async function loadData() {
+    debugLog = [];
+    document.getElementById('stockLoading').style.display = 'block';
+    document.getElementById('stockContent').style.display = 'none';
+    document.getElementById('comprasLoading').style.display = 'block';
+    document.getElementById('comprasContent').style.display = 'none';
+    const results = await Promise.allSettled([loadSheetData(), loadTrelloData(), loadVentasSheetData()]);
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-AR');
+
+    if (results[0].status === 'rejected') {
+      document.getElementById('stockLoading').innerHTML = `<span style="color:var(--danger)">Error stock: ${results[0].reason.message}</span>`;
+    } else { renderStock(); }
+
+    if (results[1].status === 'rejected') {
+      document.getElementById('comprasLoading').innerHTML = `<span style="color:var(--danger)">Error compras: ${results[1].reason.message}</span>`;
+    } else { renderCompras(); }
+
+    if (results[2].status === 'rejected') {
+      log(`Error ventas: ${results[2].reason.message}`);
+    }
+    // Los datos de ventas son usados internamente por el Plan de Compras aunque no se muestren en pestaña propia
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // RENDER — STOCK TAB
+  // ═══════════════════════════════════════════════════════════
+  function buildAllArticulos() {
+    const seen = new Set();
+    const list = [];
+    stockData.forEach(r => {
+      if (!seen.has(r.articulo)) {
+        seen.add(r.articulo);
+        list.push({ codigo: r.articulo, desc: r.desc });
+      }
+    });
+    return list.sort((a, b) => a.codigo.localeCompare(b.codigo));
+  }
+
+  function showSfDropdown() {
+    const inp = document.getElementById('sfTextInput');
+    const dd = document.getElementById('sfDropdown');
+    if (!inp || !dd) return;
+    const t = norm(inp.value);
+    if (!t) { dd.style.display = 'none'; return; }
+    const all = buildAllArticulos();
+    const matches = all.filter(a => norm(a.codigo).includes(t) || norm(a.desc).includes(t)).slice(0, 15);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(a => {
+      const sel = sfSelectedArticulos.has(a.codigo);
+      const esc = a.codigo.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel ? ' sf-dd-selected' : ''}" onmousedown="toggleArticulo('${esc}')">
+        <span class="sf-dd-check">${sel ? '✓' : ''}</span>
+        <span style="font-family:var(--mono);font-weight:700;color:var(--accent2);font-size:.85rem">${a.codigo}</span>
+        ${a.desc ? `<span style="color:var(--muted);font-size:.8rem;margin-left:.4rem">${a.desc}</span>` : ''}
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  function toggleArticulo(codigo) {
+    if (sfSelectedArticulos.has(codigo)) {
+      sfSelectedArticulos.delete(codigo);
+    } else {
+      sfSelectedArticulos.add(codigo);
+    }
+    renderChips();
+    showSfDropdown();
+    renderStockResults();
+  }
+
+  function renderChips() {
+    const container = document.getElementById('sfChips');
+    if (!container) return;
+    if (sfSelectedArticulos.size === 0) { container.style.display = 'none'; container.innerHTML = ''; return; }
+    const all = buildAllArticulos();
+    container.style.display = 'flex';
+    container.innerHTML = [...sfSelectedArticulos].map(c => {
+      const art = all.find(a => a.codigo === c);
+      const label = art && art.desc ? `${c} — ${art.desc}` : c;
+      const esc = c.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<span class="sf-chip">${label}<button class="sf-chip-remove" onmousedown="toggleArticulo('${esc}')">✕</button></span>`;
+    }).join('');
+  }
+
+  const TALLE_ORDER = ['MCH','XS','CH','S','M','G','L','MG','XL','MMG','XXL','2XL','2MG','3XL','3MG','4XL','4MG','5XL','5MG'];
+  function sortTalles(talles) {
+    return [...talles].sort((a, b) => {
+      const ia = TALLE_ORDER.indexOf(a.toUpperCase());
+      const ib = TALLE_ORDER.indexOf(b.toUpperCase());
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      const na = parseFloat(a), nb = parseFloat(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+  }
+
+  function buildStockTable(rows, titulo, subtitulo) {
+    const talles = sortTalles([...new Set(rows.map(r => String(r.talle)))]);
+    const colors = [...new Set(rows.map(r => r.color))].sort();
+    const colorDescMap = {};
+    rows.forEach(r => { if (r.colorDesc) colorDescMap[r.color] = r.colorDesc; });
+
+    // sum[color][talle] = total stock
+    const sum = {};
+    rows.forEach(r => {
+      if (!sum[r.color]) sum[r.color] = {};
+      const t = String(r.talle);
+      sum[r.color][t] = (sum[r.color][t] || 0) + r.stock;
+    });
+
+    const totalStock = rows.reduce((s, r) => s + Math.max(0, r.stock), 0);
+    const sinStock = rows.filter(r => r.stock <= 0).length;
+
+    const thTalles = talles.map(t => `<th style="text-align:center;min-width:52px">${t}</th>`).join('');
+
+    const tbodyRows = colors.map(color => {
+      const colorDesc = colorDescMap[color] || '';
+      const cells = talles.map(t => {
+        const v = sum[color] && sum[color][t] != null ? sum[color][t] : null;
+        if (v === null) return `<td style="text-align:center;color:var(--muted);font-family:var(--mono);font-size:.75rem">—</td>`;
+        return `<td style="text-align:center">${stockBadge(v)}</td>`;
+      }).join('');
+      const rowTotal = talles.reduce((s, t) => s + Math.max(0, (sum[color] && sum[color][t]) || 0), 0);
+      return `<tr>
+        <td><span class="mono-val">${color}</span>${colorDesc ? `<small>${colorDesc}</small>` : ''}</td>
+        ${cells}
+        <td style="text-align:center;border-left:1px solid var(--border)"><strong style="font-family:var(--mono);font-size:.85rem">${Math.round(rowTotal)}</strong></td>
+      </tr>`;
+    }).join('');
+
+    const totalCells = talles.map(t => {
+      const total = colors.reduce((s, color) => s + Math.max(0, (sum[color] && sum[color][t]) || 0), 0);
+      return `<td style="text-align:center"><span style="font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--muted)">${Math.round(total) || '—'}</span></td>`;
+    }).join('');
+
+    return `
+      <div class="panel" style="margin-bottom:1.25rem">
+        <div class="panel-header">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">${titulo}</div>
+            ${subtitulo ? `<div style="font-size:.72rem;color:var(--muted);margin-top:3px;font-family:var(--mono)">${subtitulo}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <span class="badge success">${Math.round(totalStock)} u. en stock</span>
+            ${sinStock > 0 ? `<span class="badge danger">${sinStock} sin stock</span>` : ''}
+            <span class="badge">${colors.length} colores · ${talles.length} talles</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Color</th>${thTalles}<th style="text-align:center;border-left:1px solid var(--border)">Total</th></tr></thead>
+            <tbody>
+              ${tbodyRows}
+              <tr style="background:var(--surface2)">
+                <td style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Total</td>
+                ${totalCells}
+                <td style="text-align:center;border-left:1px solid var(--border)"><strong style="font-family:var(--mono);font-size:.88rem">${Math.round(totalStock)}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // ── Tabla de stock real con celdas clickeables para Plan de Compras ──
+  function buildStockTableForPlan(artKey, artDesc, planItems) {
+    const rows = stockData.filter(r => r.articulo === artKey);
+    if (!rows.length) return '';
+
+    // Resolver artKey al codKey normalizado que usa showStockModal (CODIGO_ALIAS + uppercase)
+    const planKey = (CODIGO_ALIAS[artKey.toUpperCase()] || artKey).toUpperCase();
+
+    const allTalles = sortTalles([...new Set(rows.map(r => String(r.talle)))]);
+    let colors = [...new Set(rows.map(r => r.color))].sort();
+    if (pcColorFilter.size > 0) colors = colors.filter(c => pcColorFilter.has(c));
+    if (!colors.length) return '';
+
+    const colorDescMap = {};
+    rows.forEach(r => { if (r.colorDesc) colorDescMap[r.color] = r.colorDesc; });
+
+    const sum = {};
+    rows.forEach(r => {
+      if (!sum[r.color]) sum[r.color] = {};
+      const t = String(r.talle);
+      sum[r.color][t] = (sum[r.color][t] || 0) + r.stock;
+    });
+
+    const totalStock = rows.reduce((s, r) => s + Math.max(0, r.stock), 0);
+    const sinStock = rows.filter(r => r.stock <= 0).length;
+    const totalNecesidad = planItems ? Math.round(planItems.reduce((s, it) => s + it.necesidad, 0)) : 0;
+    const esc = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+    const thTalles2 = allTalles.map(t => `<th style="text-align:center;min-width:52px">${t}</th>`).join('');
+
+    const tbodyRows2 = colors.map(color => {
+      const colorDesc = colorDescMap[color] || '';
+      const cells = allTalles.map(t => {
+        const v = (sum[color] && sum[color][t] != null) ? sum[color][t] : null;
+        if (v === null) return `<td style="text-align:center;color:var(--muted);font-family:var(--mono);font-size:.75rem">—</td>`;
+        const pi = findPlanItemForCell(planKey, color, t, planItems);
+        return `<td style="text-align:center"><span onclick="showStockModal('${esc(planKey)}','${esc(color)}','${esc(t)}')" style="cursor:pointer;display:inline-block" title="Ver detalle plan compras">${stockBadgeCoverage(v, pi)}</span></td>`;
+      }).join('');
+      const rowTotal = allTalles.reduce((s2, t) => s2 + Math.max(0, (sum[color] && sum[color][t]) || 0), 0);
+      return `<tr>
+        <td><span class="mono-val">${color}</span>${colorDesc ? `<small>${colorDesc}</small>` : ''}</td>
+        ${cells}
+        <td style="text-align:center;border-left:1px solid var(--border)"><strong style="font-family:var(--mono);font-size:.85rem">${Math.round(rowTotal)}</strong></td>
+      </tr>`;
+    }).join('');
+
+    const totalCells2 = allTalles.map(t => {
+      const total = colors.reduce((s2, color) => s2 + Math.max(0, (sum[color] && sum[color][t]) || 0), 0);
+      return `<td style="text-align:center"><span style="font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--muted)">${Math.round(total) || '—'}</span></td>`;
+    }).join('');
+
+    const titulo2 = `<span class="mono-val" style="font-size:1rem;color:var(--accent2)">${artKey}</span>${artDesc ? `<span style="font-weight:600;font-size:.9rem;margin-left:.4rem">${artDesc}</span>` : ''}`;
+
+    return `
+      <div class="panel" style="margin-bottom:1.25rem">
+        <div class="panel-header">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">${titulo2}</div>
+          </div>
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            ${totalNecesidad > 0 ? `<span class="badge danger">🛒 ${totalNecesidad} a comprar</span>` : `<span class="badge success">✓ Cubierto</span>`}
+            <span class="badge success">${Math.round(totalStock)} u. en stock</span>
+            ${sinStock > 0 ? `<span class="badge danger">${sinStock} sin stock</span>` : ''}
+            <span class="badge">${colors.length} col · ${allTalles.length} talles</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Color</th>${thTalles2}<th style="text-align:center;border-left:1px solid var(--border)">Total</th></tr></thead>
+            <tbody>
+              ${tbodyRows2}
+              <tr style="background:var(--surface2)">
+                <td style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Total</td>
+                ${totalCells2}
+                <td style="text-align:center;border-left:1px solid var(--border)"><strong style="font-family:var(--mono);font-size:.88rem">${Math.round(totalStock)}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function renderStock() {
+    const provOpts = ALL_PROVEEDORES.map(p => `<option value="${p}"${sfProveedor === p ? ' selected' : ''}>${p}</option>`).join('');
+
+    document.getElementById('stockFilters').innerHTML = `
+    <div class="panel" style="margin-bottom:1.25rem;overflow:visible">
+      <div class="filter-bar">
+        <span class="filter-label">Artículo:</span>
+        <div style="position:relative;flex:1;max-width:320px">
+          <input type="text" id="sfTextInput" placeholder="Buscar artículo para agregar…" value="${sfSearch.replace(/"/g,'&quot;')}"
+            oninput="sfSearch=this.value;showSfDropdown()"
+            onblur="setTimeout(()=>{const d=document.getElementById('sfDropdown');if(d)d.style.display='none'},150)"
+            onfocus="showSfDropdown()"
+            style="width:100%;box-sizing:border-box" autofocus>
+          <div id="sfDropdown" style="display:none;position:absolute;top:calc(100% + 2px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;max-height:280px;overflow-y:auto;z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.22)"></div>
+        </div>
+        <span class="filter-label">Proveedor:</span>
+        <select onchange="sfProveedor=this.value;renderStockResults()" style="max-width:220px">
+          <option value="">Todos</option>${provOpts}
+        </select>
+        <button class="btn-clear" onclick="sfSearch='';sfSelectedArticulos=new Set();sfProveedor='';sfColor='';sfTalle='';renderStock()" style="display:${sfSelectedArticulos.size > 0 || sfProveedor ? 'inline-flex' : 'none'}">✕ Limpiar</button>
+      </div>
+      <div id="sfChips" style="display:${sfSelectedArticulos.size > 0 ? 'flex' : 'none'};flex-wrap:wrap;gap:.4rem;padding:.5rem 1.25rem .75rem"></div>
+    </div>`;
+
+    renderChips();
+    const inp = document.getElementById('sfTextInput');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    renderStockResults();
+  }
+
+  function renderStockResults() {
+    const hasSelection = sfSelectedArticulos.size > 0;
+    const hasFilter = hasSelection || !!(sfSearch) || sfProveedor;
+
+    // Update clear button
+    const btn = document.querySelector('#stockFilters .btn-clear');
+    if (btn) btn.style.display = (sfSelectedArticulos.size > 0 || sfProveedor) ? 'inline-flex' : 'none';
+
+    let contentHTML;
+
+    if (!hasFilter) {
+      contentHTML = `<div class="panel"><div class="empty" style="padding:3rem 1.5rem;font-size:.95rem">Buscá artículos en el campo de arriba y seleccionalos para ver su stock</div></div>`;
+    } else {
+      let filteredRows;
+      if (hasSelection) {
+        filteredRows = stockData.filter(r => sfSelectedArticulos.has(r.articulo));
+      } else {
+        const t = norm(sfSearch);
+        filteredRows = stockData.filter(r => {
+          if (t && !norm(r.articulo).includes(t) && !norm(r.desc).includes(t)) return false;
+          if (sfProveedor && !r.proveedores.includes(sfProveedor)) return false;
+          return true;
+        });
+      }
+      if (sfProveedor && hasSelection) {
+        filteredRows = filteredRows.filter(r => r.proveedores.includes(sfProveedor));
+      }
+
+      if (filteredRows.length === 0) {
+        contentHTML = `<div class="panel"><div class="empty">Sin resultados para los filtros seleccionados.</div></div>`;
+      } else if (hasSelection && sfSelectedArticulos.size > 1) {
+        // TABLA COMBINADA
+        const codigos = [...sfSelectedArticulos];
+        const all = buildAllArticulos();
+        const labels = codigos.map(c => {
+          const a = all.find(x => x.codigo === c);
+          return `<span class="mono-val" style="font-size:.9rem;color:var(--accent2)">${c}</span>${a && a.desc ? `<span style="font-size:.8rem;color:var(--muted)">  ${a.desc}</span>` : ''}`;
+        }).join('<span style="color:var(--muted);margin:0 .3rem">+</span>');
+        const titulo = `<div style="display:flex;align-items:center;gap:.3rem;flex-wrap:wrap">${labels}</div>`;
+        const subtitulo = `Stock combinado · ${codigos.length} artículos`;
+        contentHTML = buildStockTable(filteredRows, titulo, subtitulo);
+      } else {
+        // Una tabla por artículo (búsqueda de texto o 1 artículo seleccionado)
+        const artMap = {};
+        filteredRows.forEach(r => {
+          if (!artMap[r.articulo]) artMap[r.articulo] = { codigo: r.articulo, desc: r.desc, proveedores: r.proveedores, rows: [] };
+          artMap[r.articulo].rows.push(r);
+        });
+        const artList = Object.values(artMap).sort((a, b) => a.codigo.localeCompare(b.codigo));
+        contentHTML = artList.map(art => {
+          const titulo = `<span class="mono-val" style="font-size:1rem;color:var(--accent2)">${art.codigo}</span><span style="font-weight:600;font-size:.9rem">${art.desc}</span>`;
+          const provStr = art.proveedores.length ? art.proveedores.join(', ') : '—';
+          return buildStockTable(art.rows, titulo, provStr);
+        }).join('');
+      }
+    }
+
+    document.getElementById('stockLoading').style.display = 'none';
+    document.getElementById('stockContent').style.display = 'block';
+    document.getElementById('stockResults').innerHTML = contentHTML;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // RENDER — COMPRAS TAB  (Plan de Compras Inteligente)
+  // ═══════════════════════════════════════════════════════════
+
+  // ── Estado del Plan de Compras ──
+  let pcHorizonte = 30;
+  let pcVentasPeriodo = 30;
+  let pcVentasFechaDesde = '';
+  let pcVentasFechaHasta = '';
+  let pcSearch = '';
+  let pcArtFilter = new Set();
+  let pcArtSearch = '';
+  let pcColorFilter = new Set();
+  let pcColorSearch = '';
+  let pcTalleFilter = new Set();
+  let _pcCharts = {};
+  let pcSoloNecesidad = false;
+  let pcIncluirTrello = true;
+  let pcIncluirProyeccion = true;
+  let pcSortBy = 'necesidad';
+  let pcProveedorFilter = '';
+  let pcProvSearch = '';
+
+  // ── Compute Plan (con caché) ──────────────────────────────
+  let _pcCache = null, _pcCacheKey = '';
+  function computePlanCompras() {
+    const cacheKey = `${pcHorizonte}|${pcVentasPeriodo}|${pcVentasFechaDesde}|${pcVentasFechaHasta}|${pcIncluirTrello}|${pcIncluirProyeccion}`;
+    if (_pcCache && _pcCacheKey === cacheKey) return _pcCache;
+    _pcCacheKey = cacheKey;
+    const cols = getVentasCols();
+    const now = new Date();
+
+    let fechaDesde, fechaHasta, diasBase;
+    if (pcVentasFechaDesde && pcVentasFechaHasta) {
+      fechaDesde = parseVentasFecha(pcVentasFechaDesde);
+      fechaHasta = parseVentasFecha(pcVentasFechaHasta);
+      diasBase = Math.max(1, Math.round((fechaHasta - fechaDesde) / 86400000) + 1);
+    } else {
+      fechaHasta = now;
+      fechaDesde = new Date(now.getTime() - pcVentasPeriodo * 86400000);
+      diasBase = pcVentasPeriodo;
+    }
+
+    const skuVentas = {};
+    ventasData.forEach(row => {
+      if (cols.fechaCol < 0 || cols.cantCol < 0) return;
+      const d = parseVentasFecha(row[cols.fechaCol]);
+      if (!d || isNaN(d)) return;
+      if (d < fechaDesde || d > fechaHasta) return;
+      const units = parseFloat(row[cols.cantCol] ?? 0) || 0;
+      if (units <= 0) return;
+      const rawCod = cols.codigoCol >= 0 ? String(row[cols.codigoCol] ?? '').trim() : '';
+      const rawColor = cols.colorCol >= 0 ? String(row[cols.colorCol] ?? '').trim() : '';
+      const rawTalle = cols.talleCol >= 0 ? String(row[cols.talleCol] ?? '').trim() : '';
+      const rawDesc = cols.descCol >= 0 ? String(row[cols.descCol] ?? '').trim() : '';
+      const totalMonto = cols.totalCol >= 0 ? (parseFloat(row[cols.totalCol] ?? 0) || 0) : 0;
+      let codigo = rawCod, color = rawColor, talle = rawTalle;
+      if (rawCod.includes('-') && !rawColor && !rawTalle) {
+        const parsed = parseSKU(rawCod);
+        codigo = parsed.codigo; color = parsed.color; talle = parsed.talle;
+      }
+      const codKey = (CODIGO_ALIAS[codigo.toUpperCase()] || codigo).toUpperCase();
+      const skuKey = `${codKey}|${color.toUpperCase()}|${talle.toUpperCase()}`;
+      if (!skuVentas[skuKey]) {
+        const cat = getCatalog(codKey) || getCatalog(codigo);
+        const desc = rawDesc || (cat ? cat.desc : (ALIAS_DESC[codKey] || ''));
+        const proveedores = cat ? cat.proveedores : [];
+        skuVentas[skuKey] = { codigo: codKey, color, talle, units: 0, total: 0, desc, proveedores };
+      }
+      skuVentas[skuKey].units += units;
+      skuVentas[skuKey].total += totalMonto;
+    });
+
+    const skuTrello = {};
+    allCards.forEach(c => {
+      c.skus.forEach(s => {
+        if (!s.sku) return;
+        const st = (s.status || '').toLowerCase();
+        if (!(!st || st.includes('sin'))) return;
+        const p = parseSKU(s.sku);
+        const codKey = (CODIGO_ALIAS[p.codigo.toUpperCase()] || p.codigo).toUpperCase();
+        const skuKey = `${codKey}|${(p.color || '').toUpperCase()}|${(p.talle || '').toUpperCase()}`;
+        const qty = parseFloat(s.qty) || 1;
+        if (!skuTrello[skuKey]) skuTrello[skuKey] = { qty: 0, pedidos: [] };
+        skuTrello[skuKey].qty += qty;
+        skuTrello[skuKey].pedidos.push({ card: c, qty: s.qty });
+      });
+    });
+
+    const allKeys = new Set([...Object.keys(skuVentas), ...Object.keys(skuTrello)]);
+    const items = [];
+    allKeys.forEach(key => {
+      const parts = key.split('|');
+      const codKey = parts[0];
+      const color = parts[1];
+      const talle = parts[2];
+      const venta = skuVentas[key] || null;
+      const trelloInfo = skuTrello[key] || null;
+      const stockActual = lookupStock(codKey, color, talle);
+      const ventasUnits = venta ? venta.units : 0;
+      const ventasDiarias = ventasUnits / diasBase;
+      const demandaProyectada = pcIncluirProyeccion ? Math.ceil(ventasDiarias * pcHorizonte) : 0;
+      const faltantesTrello = (pcIncluirTrello && trelloInfo) ? trelloInfo.qty : 0;
+      const necesidad = Math.max(0, demandaProyectada + faltantesTrello - stockActual);
+      let desc = venta ? venta.desc : '';
+      let proveedores = venta ? venta.proveedores : [];
+      if (!desc || !proveedores.length) {
+        const cat = getCatalog(codKey);
+        if (cat) { if (!desc) desc = cat.desc; if (!proveedores.length) proveedores = cat.proveedores; }
+        if (!desc && ALIAS_DESC[codKey]) desc = ALIAS_DESC[codKey];
+      }
+      if (!proveedores.length) proveedores = ['Sin proveedor'];
+      const diasCubiertos = ventasDiarias > 0 ? Math.floor(stockActual / ventasDiarias) : (stockActual > 0 ? 999 : 0);
+      items.push({ key, codKey, color, talle, desc, proveedores, ventasUnits, ventasDiarias, demandaProyectada, faltantesTrello, pedidosTrello: trelloInfo ? trelloInfo.pedidos : [], stockActual, necesidad, diasCubiertos });
+    });
+
+    _pcCache = { items, diasBase, fechaDesde, fechaHasta };
+    return _pcCache;
+  }
+
+  function renderCompras() {
+    const { items, diasBase, fechaDesde, fechaHasta } = computePlanCompras();
+
+    // Filtro por proveedor
+    let filtered = items;
+    if (pcProveedorFilter) {
+      filtered = filtered.filter(it => it.proveedores.some(p => p === pcProveedorFilter));
+    }
+    if (pcSoloNecesidad) filtered = filtered.filter(it => it.necesidad > 0);
+
+    // Filtro por artículo
+    if (pcArtFilter.size > 0) {
+      filtered = filtered.filter(it => pcArtFilter.has(it.codKey));
+    }
+
+    // Colores disponibles con los filtros actuales (para mostrar chips)
+    const availColors = [...new Set(filtered.map(it => it.color).filter(Boolean))].sort();
+
+    // Filtro por color
+    if (pcColorFilter.size > 0) {
+      filtered = filtered.filter(it => pcColorFilter.has(it.color));
+    }
+
+    // Agrupar por artículo
+    const byArt = {};
+    filtered.forEach(it => {
+      if (!byArt[it.codKey]) byArt[it.codKey] = { codKey: it.codKey, desc: it.desc, proveedores: it.proveedores, items: [], totalNecesidad: 0, totalVentas: 0, totalStock: 0 };
+      byArt[it.codKey].items.push(it);
+      byArt[it.codKey].totalNecesidad += it.necesidad;
+      byArt[it.codKey].totalVentas += it.ventasUnits;
+      byArt[it.codKey].totalStock += it.stockActual;
+    });
+
+    const sortedArts = Object.values(byArt).sort((a, b) => b.totalNecesidad - a.totalNecesidad || b.totalVentas - a.totalVentas);
+
+    const fmtDate = d => d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '—';
+    const selStyle = `font-family:var(--mono);font-size:.82rem;border:1.5px solid var(--border);border-radius:8px;padding:.38rem .7rem;background:#fff;color:var(--text);outline:none;cursor:pointer`;
+
+    const periodoOpts = [[15,'Últimos 15d'],[30,'Últimos 30d'],[60,'Últimos 60d'],[90,'Últimos 90d'],[180,'Últimos 6 meses']]
+      .map(([v,l]) => `<option value="${v}"${pcVentasPeriodo===v?' selected':''}>${l}</option>`).join('');
+
+    // Grupos con matriz
+    // Tablas de stock real con celdas clickeables para ver plan
+    const articulosList = [];
+    const seenArt = new Set();
+    stockData.forEach(r => {
+      if (pcProveedorFilter && !r.proveedores.includes(pcProveedorFilter)) return;
+      if (!seenArt.has(r.articulo)) {
+        seenArt.add(r.articulo);
+        articulosList.push(r.articulo);
+      }
+    });
+    let artListFinal = articulosList;
+    if (pcArtFilter.size > 0) {
+      // pcArtFilter puede contener codKeys (ej: "U034") o descripciones (ej: "PANTALON CARGO RIPSTOP...")
+      // cuando la hoja de ventas usa columna "Artículo" con descripción en lugar de código.
+      // Resolvemos ambos lados a código canónico antes de comparar.
+      const pcArtResolved = new Set([...pcArtFilter].map(a => {
+        const byDesc = CATALOG_BY_DESC[norm(a)];
+        if (byDesc) return (CODIGO_ALIAS[byDesc.toUpperCase()] || byDesc).toUpperCase();
+        return (CODIGO_ALIAS[a] || a).toUpperCase();
+      }));
+      artListFinal = artListFinal.filter(a => pcArtResolved.has(resolveStockCode(a)));
+    }
+
+    let articulosSection;
+    if (artListFinal.length === 0) {
+      articulosSection = `<div class="panel"><div class="empty">Sin artículos en stock para los filtros seleccionados.</div></div>`;
+    } else {
+      const planByArt = {};
+      items.forEach(it => { if (!planByArt[it.codKey]) planByArt[it.codKey] = []; planByArt[it.codKey].push(it); });
+      const resolvePlanKey = k => (CODIGO_ALIAS[k.toUpperCase()] || k).toUpperCase();
+      // Ordenar: primero los que tienen necesidad, luego alfabético
+      artListFinal.sort((a, b) => {
+        const na = (planByArt[resolvePlanKey(a)] || []).reduce((s, it) => s + it.necesidad, 0);
+        const nb = (planByArt[resolvePlanKey(b)] || []).reduce((s, it) => s + it.necesidad, 0);
+        if (nb !== na) return nb - na;
+        return a.localeCompare(b);
+      });
+      if (pcSoloNecesidad) artListFinal = artListFinal.filter(a => (planByArt[resolvePlanKey(a)] || []).some(it => it.necesidad > 0));
+      const tablas = artListFinal.map(artKey => {
+        const artDesc = stockData.find(r => r.articulo === artKey)?.desc || '';
+        return buildStockTableForPlan(artKey, artDesc, planByArt[resolvePlanKey(artKey)] || []);
+      }).join('');
+      articulosSection = tablas || `<div class="panel"><div class="empty">Sin datos de stock para mostrar con el filtro de color seleccionado.</div></div>`;
+    }
+
+    document.getElementById('comprasLoading').style.display = 'none';
+    document.getElementById('comprasContent').style.display = 'block';
+    document.getElementById('comprasContent').innerHTML = `
+      <!-- Parámetros -->
+      <div class="panel" style="margin-bottom:1rem">
+        <div class="panel-header">
+          <span class="panel-title">⚙️ Parámetros</span>
+          <button class="btn-sm" onclick="exportPlanComprasCSV()" style="background:var(--success);color:#fff;border-color:var(--success)">↓ Exportar CSV</button>
+        </div>
+        <div class="filter-bar" style="gap:1.2rem;flex-wrap:wrap;align-items:flex-end">
+          <div>
+            <span class="filter-label">Días de cobertura</span>
+            <input type="number" min="1" max="730" value="${pcHorizonte}"
+              onchange="pcHorizonte=Math.max(1,+this.value||30);renderCompras()"
+              style="font-family:var(--mono);font-size:.88rem;border:1.5px solid var(--border);border-radius:8px;padding:.35rem .7rem;outline:none;width:76px">
+          </div>
+          <div>
+            <span class="filter-label">Base de ventas</span>
+            <select onchange="pcVentasPeriodo=+this.value;pcVentasFechaDesde='';pcVentasFechaHasta='';renderCompras()" style="${selStyle}">${periodoOpts}</select>
+          </div>
+          <div>
+            <span class="filter-label">Custom desde</span>
+            <input type="date" value="${pcVentasFechaDesde}" onchange="pcVentasFechaDesde=this.value;renderCompras()" style="font-family:var(--mono);font-size:.8rem;border:1.5px solid var(--border);border-radius:8px;padding:.35rem .7rem;outline:none">
+          </div>
+          <div>
+            <span class="filter-label">Hasta</span>
+            <input type="date" value="${pcVentasFechaHasta}" onchange="pcVentasFechaHasta=this.value;renderCompras()" style="font-family:var(--mono);font-size:.8rem;border:1.5px solid var(--border);border-radius:8px;padding:.35rem .7rem;outline:none">
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.8rem;font-family:var(--mono);margin:0">
+              <input type="checkbox" ${pcIncluirTrello?'checked':''} onchange="pcIncluirTrello=this.checked;_pcCache=null;renderCompras()"> Trello
+            </label>
+            <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.8rem;font-family:var(--mono);margin:0">
+              <input type="checkbox" ${pcIncluirProyeccion?'checked':''} onchange="pcIncluirProyeccion=this.checked;_pcCache=null;renderCompras()"> Proyección
+            </label>
+            <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.8rem;font-family:var(--mono);margin:0">
+              <input type="checkbox" ${pcSoloNecesidad?'checked':''} onchange="pcSoloNecesidad=this.checked;renderCompras()"> Solo necesidad
+            </label>
+          </div>
+        </div>
+        <div style="padding:.5rem 1.25rem;background:var(--surface2);border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:1rem">
+          <span>📊 <strong>${fmtDate(fechaDesde)}</strong> → <strong>${fmtDate(fechaHasta)}</strong> (${diasBase}d)</span>
+          <span>🎯 Cobertura: <strong>${pcHorizonte} días</strong></span>
+          <span style="color:var(--danger)">🛒 <strong>${sortedArts.filter(a=>a.totalNecesidad>0).length}</strong> artículos requieren compra</span>
+          <span>📦 <strong>${Math.round(sortedArts.reduce((s,a)=>s+a.totalNecesidad,0)).toLocaleString('es-AR')}</strong> unidades</span>
+        </div>
+      </div>
+
+      <!-- Filtros: Proveedor / Artículo / Color -->
+      <div class="panel" style="margin-bottom:1rem;overflow:visible">
+        <div class="filter-bar" style="flex-wrap:wrap;gap:1rem;align-items:flex-start">
+
+          <!-- Proveedor con buscador -->
+          <div>
+            <div class="filter-label" style="margin-bottom:.35rem">Proveedor</div>
+            <div style="position:relative">
+              <input type="text" id="pcProvInput" placeholder="Buscar proveedor…"
+                value="${pcProvSearch.replace(/"/g,'&quot;')}"
+                oninput="pcProvSearch=this.value;renderPcProvDropdown()"
+                onblur="setTimeout(()=>{const d=document.getElementById('pcProvDropdown');if(d)d.style.display='none'},150)"
+                onfocus="renderPcProvDropdown()"
+                style="font-family:var(--mono);font-size:.82rem;border:1.5px solid var(--border);border-radius:8px;padding:.38rem .7rem;outline:none;width:240px;margin:0${pcProveedorFilter?';border-color:var(--accent2)':''}">
+              <div id="pcProvDropdown" style="display:none;position:absolute;top:calc(100% + 2px);left:0;width:320px;background:var(--surface);border:1px solid var(--border);border-radius:6px;max-height:260px;overflow-y:auto;z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.22)"></div>
+            </div>
+            ${pcProveedorFilter ? `<div style="margin-top:.3rem"><span class="sf-chip">${pcProveedorFilter.replace(/</g,'&lt;')}<button class="sf-chip-remove" onmousedown="event.preventDefault();pcProveedorFilter='';pcProvSearch='';pcArtFilter.clear();pcArtSearch='';renderCompras()">×</button></span></div>` : ''}
+          </div>
+
+          <!-- Artículo con buscador -->
+          <div>
+            <div class="filter-label" style="margin-bottom:.35rem">Artículo</div>
+            <div style="position:relative">
+              <input type="text" id="pcArtInput" placeholder="Código o nombre…"
+                value="${pcArtSearch.replace(/"/g,'&quot;')}"
+                oninput="pcArtSearch=this.value;renderPcArtDropdown()"
+                onblur="setTimeout(()=>{const d=document.getElementById('pcArtDropdown');if(d)d.style.display='none'},150)"
+                onfocus="renderPcArtDropdown()"
+                style="font-family:var(--mono);font-size:.82rem;border:1.5px solid var(--border);border-radius:8px;padding:.38rem .7rem;outline:none;width:280px;margin:0${pcArtFilter.size?';border-color:var(--accent2)':''}">
+              <div id="pcArtDropdown" style="display:none;position:absolute;top:calc(100% + 2px);left:0;width:380px;background:var(--surface);border:1px solid var(--border);border-radius:6px;max-height:260px;overflow-y:auto;z-index:9998;box-shadow:0 6px 24px rgba(0,0,0,.22)"></div>
+            </div>
+            ${pcArtFilter.size > 0 ? `<div style="margin-top:.3rem;display:flex;flex-wrap:wrap;gap:.3rem">${[...pcArtFilter].map(a=>{const e=a.replace(/\\/g,'\\\\').replace(/'/g,"\\'");return`<span class="sf-chip">${a}<button class="sf-chip-remove" onmousedown="event.preventDefault();pcArtFilter.delete('${e}');renderCompras()">×</button></span>`;}).join('')}</div>` : ''}
+          </div>
+
+          <!-- Color dropdown con buscador -->
+          ${availColors.length ? `<div>
+            <div class="filter-label" style="margin-bottom:.35rem">Color</div>
+            <div style="position:relative">
+              <input type="text" id="pcColorInput" placeholder="Buscar color…"
+                value="${pcColorSearch.replace(/"/g,'&quot;')}"
+                oninput="pcColorSearch=this.value;renderPcColorDropdown()"
+                onblur="setTimeout(()=>{const d=document.getElementById('pcColorDropdown');if(d)d.style.display='none'},150)"
+                onfocus="renderPcColorDropdown()"
+                style="font-family:var(--mono);font-size:.82rem;border:1.5px solid var(--border);border-radius:8px;padding:.38rem .7rem;outline:none;width:180px;margin:0${pcColorFilter.size?';border-color:var(--accent2)':''}">
+              <div id="pcColorDropdown" style="display:none;position:absolute;top:calc(100% + 2px);left:0;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:6px;max-height:260px;overflow-y:auto;z-index:9997;box-shadow:0 6px 24px rgba(0,0,0,.22)"></div>
+            </div>
+            ${pcColorFilter.size > 0 ? `<div style="margin-top:.3rem;display:flex;flex-wrap:wrap;gap:.3rem">${[...pcColorFilter].map(col=>{const esc=col.replace(/\\/g,'\\\\').replace(/'/g,"\\'");const hex=COLOR_HEX_PC[col.toUpperCase()]||'#6b7280';return`<span class="sf-chip" style="background:${hex}22;border-color:${hex};color:${hex}">${col}<button class="sf-chip-remove" onmousedown="event.preventDefault();pcColorFilter.delete('${esc}');renderCompras()" style="color:${hex}">×</button></span>`;}).join('')}</div>` : ''}
+          </div>` : ''}
+
+          <!-- Clear + count -->
+          <div style="margin-left:auto;display:flex;align-items:center;gap:.75rem;align-self:flex-end">
+            ${(pcProveedorFilter || pcArtFilter.size || pcColorFilter.size) ? `<button class="btn-clear" onclick="pcProveedorFilter='';pcProvSearch='';pcArtFilter.clear();pcArtSearch='';pcColorFilter.clear();pcColorSearch='';renderCompras()">✕ Limpiar filtros</button>` : ''}
+            <span style="font-family:var(--mono);font-size:.72rem;color:var(--muted)">${sortedArts.length} artículos</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Lista de artículos -->
+      ${articulosSection}`;
+
+    if (!document.getElementById('pcStockModal')) {
+      const m = document.createElement('div'); m.id = 'pcStockModal';
+      m.onclick = e => { if (e.target === m) m.style.display = 'none'; };
+      document.body.appendChild(m);
+    }
+  }
+
+  // ── Render matriz color × talle para un artículo ─────────────
+  function renderMatrizArticulo(art, diasBase) {
+    const items = art.items;
+    const colores = [...new Set(items.map(it => it.color))].sort((a, b) => (a||'').localeCompare(b||''));
+    const talles  = sortTalles([...new Set(items.map(it => it.talle))]);
+
+    if (!colores.length || !talles.length) {
+      const esc = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div style="padding:.75rem 1.25rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+        ${items.map(it => {
+          const n = Math.round(it.necesidad);
+          const bg = n > 0 ? (n >= 30 ? '#fee2e2' : '#fef3c7') : '#dcfce7';
+          const tc = n > 0 ? (n >= 30 ? '#b91c1c' : '#b45309') : '#15803d';
+          return `<span onclick="showStockModal('${esc(art.codKey)}','${esc(it.color)}','${esc(it.talle)}')"
+            style="font-family:var(--mono);font-size:.85rem;font-weight:700;background:${bg};color:${tc};border-radius:6px;padding:3px 10px;cursor:pointer"
+            title="${it.color||'—'} / ${it.talle||'—'}">${it.color||'—'} ${it.talle||'—'}: ${n > 0 ? n : '✓'}</span>`;
+        }).join('')}
+      </div>`;
+    }
+
+    const matrix = {};
+    items.forEach(it => { matrix[`${(it.color||'').toUpperCase()}|${(it.talle||'').toUpperCase()}`] = it; });
+
+    const colTotals = {};
+    let totalAll = 0;
+
+    let tbodyHTML = '';
+    colores.forEach(color => {
+      let rowTotal = 0;
+      const cells = talles.map(talle => {
+        const it = matrix[`${(color||'').toUpperCase()}|${(talle||'').toUpperCase()}`];
+        if (!it) return `<td style="text-align:center;padding:.3rem .4rem;color:#d1d5db;font-size:.75rem">·</td>`;
+        const n = Math.round(it.necesidad);
+        colTotals[talle] = (colTotals[talle] || 0) + n;
+        rowTotal += n;
+        totalAll += n;
+        const esc = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+        const fn = `showStockModal('${esc(art.codKey)}','${esc(color)}','${esc(talle)}')`;
+        if (n > 0) {
+          const bg = n >= 30 ? '#fee2e2' : n >= 10 ? '#fef3c7' : '#fff7ed';
+          const tc = n >= 30 ? '#b91c1c' : '#b45309';
+          return `<td style="text-align:center;padding:.3rem .35rem"><span class="pc-cell-need" onclick="${fn}" style="background:${bg};color:${tc}">${n}</span></td>`;
+        }
+        return `<td style="text-align:center;padding:.3rem .35rem"><span class="pc-cell-ok" onclick="${fn}" title="Stock suficiente">✓</span></td>`;
+      });
+      tbodyHTML += `<tr>
+        <td class="row-color">${color || '—'}</td>
+        ${cells.join('')}
+        <td class="row-total" style="text-align:center;padding:.3rem .6rem;font-family:var(--mono);font-size:.82rem;font-weight:700;color:${rowTotal > 0 ? '#b91c1c' : '#15803d'}">${rowTotal > 0 ? rowTotal : '✓'}</td>
+      </tr>`;
+    });
+
+    const footCells = talles.map(t => {
+      const v = colTotals[t] || 0;
+      return `<td style="text-align:center;padding:.35rem .35rem;font-family:var(--mono);font-size:.8rem;font-weight:700;color:${v > 0 ? '#b91c1c' : 'var(--muted)'}">${v > 0 ? v : '—'}</td>`;
+    }).join('');
+
+    return `<div style="overflow-x:auto;padding:.75rem 1.25rem 1rem">
+      <table class="pc-matrix">
+        <thead><tr>
+          <th class="col-color">Color \\ Talle</th>
+          ${talles.map(t => `<th>${t||'—'}</th>`).join('')}
+          <th class="col-total">Total</th>
+        </tr></thead>
+        <tbody>
+          ${tbodyHTML}
+          <tr class="foot-row">
+            <td class="row-color" style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:400">Total</td>
+            ${footCells}
+            <td class="row-total" style="text-align:center;padding:.35rem .6rem;font-family:var(--mono);font-size:.88rem;font-weight:800;color:${totalAll > 0 ? '#b91c1c' : '#15803d'}">${totalAll > 0 ? totalAll : '✓'}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  // ── Modal de detalle de stock por SKU ─────────────────────────
+  function showStockModal(codKey, color, talle) {
+    const { items, diasBase } = computePlanCompras();
+    const resolvedCod = resolveStockCode(codKey);
+    const mkKey = (cod, col, tal) =>
+      `${resolveStockCode(cod)}|${String(col||'').toUpperCase()}|${String(tal||'').toUpperCase()}`;
+    const targetKey = mkKey(codKey, color, talle);
+
+    // 1) Búsqueda exacta por clave de stock
+    let it = items.find(i => mkKey(i.codKey, i.color, i.talle) === targetKey);
+
+    // 2) Fallback: solo si hay exactamente 1 item para el artículo y no tiene color/talle
+    //    (ventas de Tango sin desglose de variantes)
+    if (!it) {
+      const sameArt = items.filter(i => resolveStockCode(i.codKey) === resolvedCod);
+      if (sameArt.length === 1 && !sameArt[0].color && !sameArt[0].talle) {
+        it = sameArt[0];
+      }
+    }
+
+    let modal = document.getElementById('pcStockModal');
+    if (!modal) {
+      modal = document.createElement('div'); modal.id = 'pcStockModal';
+      modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+      document.body.appendChild(modal);
+    }
+    if (!it) {
+      // SKU sin ventas ni Trello: construir item desde stock real
+      const stockActual = lookupStock(codKey, color, talle);
+      it = {
+        codKey, color, talle,
+        stockActual,
+        ventasUnits: 0,
+        ventasDiarias: 0,
+        demandaProyectada: 0,
+        faltantesTrello: 0,
+        pedidosTrello: [],
+        necesidad: 0,
+        diasCubiertos: stockActual > 0 ? 999 : 0
+      };
+    }
+    const n = Math.round(it.necesidad);
+    const necBg  = n > 0 ? '#fee2e2' : '#dcfce7';
+    const necTxt = n > 0 ? '#b91c1c' : '#15803d';
+    const diasCob = it.diasCubiertos >= 999 ? '∞' : it.diasCubiertos;
+    const diasCobColor = it.diasCubiertos >= pcHorizonte ? '#15803d' : it.diasCubiertos > 0 ? '#b45309' : '#b91c1c';
+    const trelloHTML = it.pedidosTrello.length ? it.pedidosTrello.map(x =>
+      `<div style="display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-bottom:1px solid var(--surface2)">
+        <div style="flex:1;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.card.name}</div>
+        <span style="font-family:var(--mono);font-size:.75rem;background:#fee2e2;border:1px solid #fecaca;color:#b91c1c;border-radius:4px;padding:1px 6px;flex-shrink:0">${x.qty||'?'}</span>
+        <a href="${x.card.shortUrl}" target="_blank" style="color:var(--accent);font-size:.75rem;flex-shrink:0">→</a>
+      </div>`).join('') : '';
+
+    modal.innerHTML = `<div class="pc-modal-card">
+      <div class="pc-modal-hdr">
+        <div>
+          <span style="font-family:var(--display);font-size:.95rem;font-weight:800;color:var(--accent2)">${codKey}</span>
+          <span style="font-family:var(--mono);font-size:.78rem;color:var(--muted);margin-left:.5rem">${color||'—'} / ${talle||'—'}</span>
+        </div>
+        <button onclick="document.getElementById('pcStockModal').style.display='none'" style="background:none;border:1px solid var(--border);border-radius:6px;padding:.22rem .6rem;cursor:pointer;color:var(--muted);font-size:.9rem;line-height:1">✕</button>
+      </div>
+      <div class="pc-modal-body">
+        <div class="pc-modal-cell">
+          <div class="pc-modal-cell-label">Stock actual</div>
+          <div class="pc-modal-cell-val">${Math.round(it.stockActual)}</div>
+          <div class="pc-modal-cell-sub" style="color:${diasCobColor}">${diasCob}d cubiertos</div>
+        </div>
+        <div class="pc-modal-cell">
+          <div class="pc-modal-cell-label">Ventas (${diasBase}d)</div>
+          <div class="pc-modal-cell-val">${Math.round(it.ventasUnits)}</div>
+          <div class="pc-modal-cell-sub">${it.ventasDiarias.toFixed(2)} un/día</div>
+        </div>
+        <div class="pc-modal-cell">
+          <div class="pc-modal-cell-label">Demanda (${pcHorizonte}d)</div>
+          <div class="pc-modal-cell-val" style="color:var(--accent)">${Math.round(it.demandaProyectada)}</div>
+          <div class="pc-modal-cell-sub">proyección ventas</div>
+        </div>
+        <div class="pc-modal-cell">
+          <div class="pc-modal-cell-label">Faltantes Trello</div>
+          <div class="pc-modal-cell-val" style="color:${it.faltantesTrello > 0 ? 'var(--red)' : 'var(--muted)'}">${Math.round(it.faltantesTrello) || '—'}</div>
+          <div class="pc-modal-cell-sub">${it.pedidosTrello.length} pedido${it.pedidosTrello.length !== 1 ? 's' : ''}</div>
+        </div>
+      </div>
+      ${trelloHTML ? `<div style="padding:.25rem 1.25rem .75rem;font-size:.75rem">${trelloHTML}</div>` : ''}
+      <div class="pc-modal-footer">
+        <div class="pc-modal-formula">demanda(${Math.round(it.demandaProyectada)}) + trello(${Math.round(it.faltantesTrello)}) − stock(${Math.round(it.stockActual)})</div>
+        <div class="pc-modal-result" style="background:${necBg};color:${necTxt}">${n > 0 ? '🛒 A comprar: ' + n : '✓ Stock suficiente'}</div>
+      </div>
+    </div>`;
+    modal.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:9999;align-items:center;justify-content:center';
+  }
+
+  // ── Exportar CSV ─────────────────────────────────────────────
+  function exportPlanComprasCSV() {
+    const { items, diasBase } = computePlanCompras();
+    const fmtDate = d => d ? `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}` : '';
+    const headers = [`Codigo`,`Descripcion`,`Proveedor`,`Color`,`Talle`,`Ventas_${diasBase}d`,`Vel_ud_dia`,`Proyeccion_${pcHorizonte}d`,`Faltante_Trello`,`Stock_Actual`,`A_COMPRAR`];
+    const rows = items
+      .filter(it => !pcSoloNecesidad || it.necesidad > 0)
+      .sort((a,b) => b.necesidad - a.necesidad)
+      .map(it => [
+        it.codKey,
+        `"${(it.desc||'').replace(/"/g,'""')}"`,
+        `"${(it.proveedores||[]).join('; ').replace(/"/g,'""')}"`,
+        it.color, it.talle,
+        Math.round(it.ventasUnits),
+        it.ventasDiarias.toFixed(3),
+        Math.round(it.demandaProyectada),
+        Math.round(it.faltantesTrello),
+        Math.round(it.stockActual),
+        Math.round(it.necesidad)
+      ].join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url;
+    a.download = `plan_compras_${pcHorizonte}d_${fmtDate(new Date())}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  // Cache de artículos para el dropdown (se invalida al cambiar parámetros)
+  let _pcArtCache = null;
+  function getPcArtList() {
+    if (_pcArtCache) return _pcArtCache;
+    // Construir lista desde ventasData directamente (sin computePlanCompras)
+    const cols = getVentasCols();
+    const seen = new Map(); // codKey → desc
+    if (cols.codigoCol >= 0) {
+      ventasData.forEach(row => {
+        const rawCod = String(row[cols.codigoCol] ?? '').trim();
+        if (!rawCod) return;
+        const { codigo } = parseSKU(rawCod);
+        const codKey = (CODIGO_ALIAS[(codigo||rawCod).toUpperCase()] || (codigo||rawCod)).toUpperCase();
+        if (!seen.has(codKey)) {
+          const rawDesc = cols.descCol >= 0 ? String(row[cols.descCol] ?? '').trim() : '';
+          const cat = getCatalog(codKey);
+          const desc = rawDesc || (cat ? cat.desc : (ALIAS_DESC[codKey] || ''));
+          seen.set(codKey, desc);
+        }
+      });
+    }
+    _pcArtCache = [...seen.entries()].map(([k,d]) => ({codKey:k, desc:d})).sort((a,b) => a.codKey.localeCompare(b.codKey));
+    return _pcArtCache;
+  }
+
+  // ── Dropdown proveedor Plan de Compras ───────────────────────
+  function renderPcProvDropdown() {
+    const inp = document.getElementById('pcProvInput');
+    const dd = document.getElementById('pcProvDropdown');
+    if (!inp || !dd) return;
+    const t = norm(inp.value);
+    const matches = t ? ALL_PROVEEDORES.filter(p => norm(p).includes(t)) : ALL_PROVEEDORES;
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(p => {
+      const sel = pcProveedorFilter === p;
+      const e = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="event.preventDefault();pcProveedorFilter=pcProveedorFilter==='${e}'?'':'${e}';pcProvSearch='';pcArtFilter.clear();pcArtSearch='';renderCompras();setTimeout(()=>{const i=document.getElementById('pcProvInput');if(i)i.blur();},50)">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="font-family:var(--mono);font-size:.82rem">${p}</span>
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  // ── Dropdown color Plan de Compras ───────────────────────────
+  function renderPcColorDropdown() {
+    const inp = document.getElementById('pcColorInput');
+    const dd = document.getElementById('pcColorDropdown');
+    if (!inp || !dd) return;
+    const t = norm(inp.value);
+    const allCols = Object.keys(COLOR_HEX_PC).sort();
+    const matches = t ? allCols.filter(c => norm(c).includes(t)) : allCols;
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(col => {
+      const sel = pcColorFilter.has(col);
+      const hex = COLOR_HEX_PC[col] || '#6b7280';
+      const esc = col.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="event.preventDefault();pcColorFilter.has('${esc}')?pcColorFilter.delete('${esc}'):pcColorFilter.add('${esc}');pcColorSearch='';document.getElementById('pcColorInput').value='';renderCompras();setTimeout(()=>{const i=document.getElementById('pcColorInput');if(i)i.blur();},50)">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${hex};border:1px solid rgba(0,0,0,.15);flex-shrink:0"></span>
+        <span style="font-family:var(--mono);font-size:.82rem;font-weight:700">${col}</span>
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  // ── Dropdown artículos Plan de Compras ───────────────────────
+  function renderPcArtDropdown() {
+    const inp = document.getElementById('pcArtInput');
+    const dd = document.getElementById('pcArtDropdown');
+    if (!inp || !dd) return;
+    const t = norm(inp.value);
+    let allProductos = getPcArtList();
+    // Si hay proveedor activo, filtrar artículos de ese proveedor usando stockData
+    if (pcProveedorFilter) {
+      const artsByProv = new Set(
+        stockData
+          .filter(r => r.proveedores.includes(pcProveedorFilter))
+          .map(r => (CODIGO_ALIAS[r.articulo.toUpperCase()] || r.articulo).toUpperCase())
+      );
+      // También incluir artículos que estén en stockData pero no en ventasData (solo por código directo)
+      const artsByProvRaw = new Set(
+        stockData
+          .filter(r => r.proveedores.includes(pcProveedorFilter))
+          .map(r => r.articulo.toUpperCase())
+      );
+      allProductos = allProductos.filter(p => artsByProv.has(p.codKey) || artsByProvRaw.has(p.codKey));
+      // Agregar artículos de stockData que no estén en ventasData
+      const inVentas = new Set(allProductos.map(p => p.codKey));
+      stockData.forEach(r => {
+        if (!r.proveedores.includes(pcProveedorFilter)) return;
+        const ck = (CODIGO_ALIAS[r.articulo.toUpperCase()] || r.articulo).toUpperCase();
+        if (!inVentas.has(ck)) {
+          inVentas.add(ck);
+          allProductos.push({ codKey: ck, desc: r.desc });
+        }
+      });
+      allProductos.sort((a, b) => a.codKey.localeCompare(b.codKey));
+    }
+    const matches = allProductos.filter(p => {
+      if (!t) return true;
+      return norm(p.codKey).includes(t) || norm(p.desc).includes(t);
+    }).slice(0, 40);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(({codKey, desc}) => {
+      const sel = pcArtFilter.has(codKey);
+      const e = codKey.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="event.preventDefault();pcArtFilter.has('${e}')?pcArtFilter.delete('${e}'):pcArtFilter.add('${e}');document.getElementById('pcArtInput').value='';pcArtSearch='';renderCompras();setTimeout(()=>{const i=document.getElementById('pcArtInput');if(i)i.focus();},50)">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="font-family:var(--mono);font-weight:700;color:var(--accent2);font-size:.82rem">${codKey}</span>
+        ${desc?`<span style="color:var(--muted);font-size:.75rem;margin-left:.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;display:inline-block;vertical-align:middle">${desc}</span>`:''}
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  let _pcSearchTimer = null;
+  function renderComprasDebounce() {
+    clearTimeout(_pcSearchTimer);
+    _pcSearchTimer = setTimeout(() => {
+      const pos = (() => { try { const e = document.getElementById('pcSearchInput'); return e ? e.selectionStart : null; } catch(e){ return null; } })();
+      renderCompras();
+      setTimeout(() => {
+        const e = document.getElementById('pcSearchInput');
+        if (e) { e.focus(); if (pos !== null) try { e.setSelectionRange(pos, pos); } catch(_){} }
+      }, 0);
+    }, 120);
+  }
+
+  // ── Gráficos interactivos Plan de Compras ────────────────────
+  function renderPcCharts(allItems) {
+    const sec = document.getElementById('pcChartsSection');
+    if (!sec) return;
+
+    // Destroy old charts
+    Object.values(_pcCharts).forEach(c => { try { c && c.destroy(); } catch(e){} });
+    _pcCharts = {};
+
+    const selItems = allItems.filter(it => pcArtFilter.has(it.codKey));
+    if (!selItems.length) { sec.innerHTML = ''; return; }
+
+    // Colores disponibles para los artículos seleccionados
+    const allColors = sortTalles([...new Set(selItems.map(it => it.color).filter(Boolean))].sort());
+
+    // Items filtrados por color (si hay filtro activo)
+    const visItems = pcColorFilter.size > 0
+      ? selItems.filter(it => pcColorFilter.has(it.color))
+      : selItems;
+
+    // ── Ventas por talle (desde items de ventas/trello) ──
+    const ventasByTalle = {};
+    visItems.forEach(it => {
+      const t = it.talle || '—';
+      ventasByTalle[t] = (ventasByTalle[t] || 0) + it.ventasUnits;
+    });
+    const tallesVentas = sortTalles(Object.keys(ventasByTalle));
+    const ventasTalleVals = tallesVentas.map(t => ventasByTalle[t]);
+
+    // ── Stock por talle (directo desde stockData — matching exhaustivo) ──
+    const selCanons    = new Set(selItems.map(it => resolveStockCode(it.codKey)));
+    const selCodNorms  = new Set(selItems.map(it => norm(it.codKey)).filter(Boolean));
+    const selDescNorms = new Set(selItems.map(it => norm(it.desc)).filter(Boolean));
+
+    const stockByTalle = {};
+    stockData.forEach(r => {
+      const rCanon   = resolveStockCode(r.articulo);
+      const rArtNorm = norm(r.articulo);
+      const rDescNorm = norm(r.desc || '');
+      const matches =
+        selCanons.has(rCanon)
+        || selCodNorms.has(rArtNorm)
+        || (rDescNorm && selCodNorms.has(rDescNorm))
+        || (rDescNorm && selDescNorms.has(rDescNorm))
+        || selDescNorms.has(rArtNorm);
+      if (!matches) return;
+      if (pcColorFilter.size > 0 && !pcColorFilter.has(r.color)) return;
+      const t = String(r.talle) || '—';
+      stockByTalle[t] = (stockByTalle[t] || 0) + r.stock;
+    });
+    const tallesStock = sortTalles(Object.keys(stockByTalle));
+    const stockTalleVals = tallesStock.map(t => stockByTalle[t]);
+
+    // ── KPI resumen ──
+    const totalStock = visItems.reduce((s,it) => s+it.stockActual, 0);
+    const totalNec   = visItems.reduce((s,it) => s+it.necesidad, 0);
+    const totalVentas= visItems.reduce((s,it) => s+it.ventasUnits, 0);
+
+    const monoFont = { family: 'DM Mono, monospace' };
+
+    // Color de fondo por talle (highlight si está en filtro)
+    const bgVentas = tallesVentas.map(t => pcTalleFilter.has(t) ? 'rgba(30,58,138,.95)' : 'rgba(30,58,138,.55)');
+    const bgStock  = tallesStock.map(t  => pcTalleFilter.has(t) ? 'rgba(22,163,74,.95)'  : 'rgba(22,163,74,.5)');
+
+    // COLOR_HEX para chips de color
+    const colorChips = allColors.map(col => {
+      const active = pcColorFilter.has(col);
+      const hex = COLOR_HEX_PC[col.toUpperCase()] || '#6b7280';
+      return `<button onmousedown="pcColorFilter.has('${col}')?pcColorFilter.delete('${col}'):pcColorFilter.add('${col}');renderPcCharts(window._pcLastItems||[])"
+        style="font-family:var(--mono);font-size:.72rem;font-weight:700;border-radius:20px;padding:.2rem .65rem;cursor:pointer;border:2px solid ${active?hex:'var(--border)'};background:${active?hex+'22':'#fff'};color:${active?hex:'var(--muted)'};transition:all .12s">${col}</button>`;
+    }).join('');
+
+    sec.innerHTML = `
+    <div class="panel" style="margin-bottom:1rem">
+      <div class="panel-header" style="flex-wrap:wrap;gap:.75rem">
+        <span class="panel-title">📊 ${[...pcArtFilter].join(', ')}</span>
+        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center">
+          <span style="font-family:var(--mono);font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em">Color</span>
+          ${colorChips || '<span style="font-family:var(--mono);font-size:.72rem;color:var(--muted)">—</span>'}
+          ${pcColorFilter.size||pcTalleFilter.size ? `<button onmousedown="pcColorFilter.clear();pcTalleFilter.clear();renderPcCharts(window._pcLastItems||[])" style="font-family:var(--mono);font-size:.68rem;border-radius:8px;padding:.2rem .6rem;border:1px solid var(--border);background:#fff;cursor:pointer;color:var(--muted)">✕ reset</button>` : ''}
+        </div>
+        <div style="margin-left:auto;display:flex;gap:1.5rem;font-family:var(--mono);font-size:.75rem">
+          <span>Stock: <strong>${Math.round(totalStock)}</strong></span>
+          <span style="color:var(--danger)">A comprar: <strong>${Math.round(totalNec)}</strong></span>
+          <span style="color:var(--accent)">Ventas: <strong>${Math.round(totalVentas)}</strong></span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--border)">
+        <div style="padding:1rem;border-right:1px solid var(--border)">
+          <div style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:.6rem;font-weight:600">Ventas por talle <span style="color:var(--muted);font-weight:400">(click para filtrar)</span></div>
+          <div style="height:220px;position:relative"><canvas id="pcChartVentasTalle"></canvas></div>
+        </div>
+        <div style="padding:1rem">
+          <div style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--success);margin-bottom:.6rem;font-weight:600">Stock por talle <span style="color:var(--muted);font-weight:400">(click para filtrar)</span></div>
+          <div style="height:220px;position:relative"><canvas id="pcChartStockTalle"></canvas></div>
+        </div>
+      </div>
+      ${pcTalleFilter.size ? `<div style="padding:.5rem 1rem;background:var(--surface2);border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--muted)">Talle activo: ${[...pcTalleFilter].map(t=>`<strong style="color:var(--accent)">${t}</strong>`).join(', ')}</div>` : ''}
+    </div>`;
+
+    // Guardar items para uso en callbacks
+    window._pcLastItems = allItems;
+
+    // Chart: Ventas por talle
+    const ctxV = document.getElementById('pcChartVentasTalle');
+    if (ctxV && tallesVentas.length) {
+      _pcCharts.ventasTalle = new Chart(ctxV, {
+        type: 'bar',
+        data: { labels: tallesVentas, datasets: [{ data: ventasTalleVals, backgroundColor: bgVentas, borderColor: '#1e3a8a', borderWidth: 1, borderRadius: 3 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          onClick: (evt, els) => {
+            if (!els.length) return;
+            const t = tallesVentas[els[0].index];
+            pcTalleFilter.has(t) ? pcTalleFilter.delete(t) : pcTalleFilter.add(t);
+            renderPcCharts(window._pcLastItems || []);
+          },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('es-AR')} un.` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { ...monoFont, size: 10 } } },
+            y: { grid: { color: '#f0eeeb' }, ticks: { font: { ...monoFont, size: 9 } } }
+          }
+        }
+      });
+    }
+
+    // Chart: Stock por talle
+    const ctxS = document.getElementById('pcChartStockTalle');
+    if (ctxS && tallesStock.length) {
+      _pcCharts.stockTalle = new Chart(ctxS, {
+        type: 'bar',
+        data: { labels: tallesStock, datasets: [{ data: stockTalleVals, backgroundColor: bgStock, borderColor: '#15803d', borderWidth: 1, borderRadius: 3 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          onClick: (evt, els) => {
+            if (!els.length) return;
+            const t = tallesStock[els[0].index];
+            pcTalleFilter.has(t) ? pcTalleFilter.delete(t) : pcTalleFilter.add(t);
+            renderPcCharts(window._pcLastItems || []);
+          },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('es-AR')} un.` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { ...monoFont, size: 10 } } },
+            y: { grid: { color: '#f0eeeb' }, ticks: { font: { ...monoFont, size: 9 } } }
+          }
+        }
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // RENDER — VENTAS TAB
+  // ═══════════════════════════════════════════════════════════
+  function fmtPesos(n) {
+    if (n == null || isNaN(n)) return '—';
+    return '$ ' + Math.round(n).toLocaleString('es-AR');
+  }
+
+  // ─── Ventas helpers ───────────────────────────────────────────
+  function getVentasCols() {
+    const hLow = ventasHeaders.map(h => norm(h));
+    // Prueba los keywords de más específico (más largo) a más genérico para evitar falsos positivos
+    const find = (...kws) => {
+      const sorted = [...kws].sort((a, b) => b.length - a.length);
+      for (const k of sorted) {
+        const idx = hLow.findIndex(h => h.includes(norm(k)));
+        if (idx >= 0) return idx;
+      }
+      return -1;
+    };
+    return {
+      totalCol:        find('monto neto', 'importe total', 'total general', 'total', 'importe', 'subtotal', 'neto', 'monto', 'valor', 'precio', 'facturado', 'venta'),
+      cantCol:         find('cantidad', 'cant', 'unidades', 'qty'),
+      fechaCol:        find('fecha', 'date'),
+      vendedorCol:     find('vendedor'),
+      codigoCol:       find('codigo', 'cod', 'sku', 'articulo', 'producto'),
+      comprobanteCol:  find('comprobante', 'nro comprobante', 'numero comprobante', 'nro. comprobante', 'factura', 'nro factura', 'numero'),
+      descCol:         find('descripcion', 'descripción', 'detalle', 'nombre', 'desc'),
+      colorCol:        find('color'),
+      talleCol:        find('talle', 'size'),
+      listaCol:        find('lista'),
+      origenCol:       find('origen', 'sucursal'),
+      proveedorCol:    find('proveedor - nombre', 'proveedor'),
+    };
+  }
+
+  function parseVentasFecha(str) {
+    if (!str) return null;
+    str = String(str).trim();
+    let m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+    m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+    const d = new Date(str);
+    return isNaN(d) ? null : d;
+  }
+
+  function applyVentasFiltros(rows, cols) {
+    return rows.filter(row => {
+      if ((vFechaDesde || vFechaHasta) && cols.fechaCol >= 0) {
+        const d = parseVentasFecha(row[cols.fechaCol]);
+        if (d) {
+          if (vFechaDesde) { const dd = parseVentasFecha(vFechaDesde); if (dd && d < dd) return false; }
+          if (vFechaHasta) { const dh = parseVentasFecha(vFechaHasta); if (dh && d > dh) return false; }
+        }
+      }
+      if (vVendedores.size > 0 && cols.vendedorCol >= 0) {
+        if (!vVendedores.has(String(row[cols.vendedorCol] ?? '').trim())) return false;
+      }
+      if (vColoresFilter.size > 0 && cols.colorCol >= 0) {
+        if (!vColoresFilter.has(String(row[cols.colorCol] ?? '').trim())) return false;
+      }
+      if (vTallesFilter.size > 0 && cols.talleCol >= 0) {
+        if (!vTallesFilter.has(String(row[cols.talleCol] ?? '').trim())) return false;
+      }
+      if (vListaFilter.size > 0 && cols.listaCol >= 0) {
+        if (!vListaFilter.has(String(row[cols.listaCol] ?? '').trim())) return false;
+      }
+      if (vOrigenFilter.size > 0 && cols.origenCol >= 0) {
+        if (!vOrigenFilter.has(String(row[cols.origenCol] ?? '').trim())) return false;
+      }
+      if (vArticulosFilter.size > 0 && cols.codigoCol >= 0) {
+        const rawCod = String(row[cols.codigoCol] ?? '').trim();
+        const { codigo } = parseSKU(rawCod);
+        const baseCod = (CODIGO_ALIAS[(codigo || rawCod).toUpperCase()] || (codigo || rawCod)).toUpperCase();
+        if (!vArticulosFilter.has(baseCod) && !vArticulosFilter.has(rawCod.toUpperCase())) return false;
+      }
+      if (vProveedoresFilter.size > 0 && cols.proveedorCol >= 0) {
+        if (!vProveedoresFilter.has(String(row[cols.proveedorCol] ?? '').trim())) return false;
+      }
+      return true;
+    });
+  }
+
+  function computeVentasProductStats(filtered, cols) {
+    const byProd = {};
+    let sumaTotal = 0, sumaUnits = 0;
+    filtered.forEach(row => {
+      const rawCod = cols.codigoCol >= 0 ? String(row[cols.codigoCol] ?? '').trim() : '';
+      const { codigo } = parseSKU(rawCod);
+      const baseKey = (CODIGO_ALIAS[(codigo || rawCod).toUpperCase()] || (codigo || rawCod)).toUpperCase();
+      const key = baseKey || '(sin código)';
+      const cat = getCatalog(key) || getCatalog(rawCod);
+      const rawDesc = cols.descCol >= 0 ? String(row[cols.descCol] ?? '').trim() : '';
+      const desc = rawDesc || (cat ? cat.desc : (ALIAS_DESC[key] || ''));
+      const units = cols.cantCol >= 0 ? (parseFloat(row[cols.cantCol] ?? 0) || 0) : 0;
+      const total = cols.totalCol >= 0 ? (parseFloat(row[cols.totalCol] ?? 0) || 0) : 0;
+      if (!byProd[key]) byProd[key] = { key, desc: desc || key, units: 0, total: 0, ops: 0 };
+      else if (!byProd[key].desc && desc) byProd[key].desc = desc;
+      byProd[key].units += units;
+      byProd[key].total += total;
+      byProd[key].ops += 1;
+      sumaTotal += total;
+      sumaUnits += units;
+    });
+    return { byProd, sumaTotal, sumaUnits, nOps: filtered.length };
+  }
+
+  function computeVentasMonthStats(filtered, cols) {
+    const byMonth = {};
+    filtered.forEach(row => {
+      if (cols.fechaCol < 0) return;
+      const d = parseVentasFecha(row[cols.fechaCol]);
+      if (!d || isNaN(d)) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      if (!byMonth[key]) byMonth[key] = { units: 0, total: 0 };
+      if (cols.cantCol >= 0) byMonth[key].units += parseFloat(row[cols.cantCol] ?? 0) || 0;
+      if (cols.totalCol >= 0) byMonth[key].total += parseFloat(row[cols.totalCol] ?? 0) || 0;
+    });
+    return byMonth;
+  }
+
+  function computeDateRangeMonths(filtered, cols) {
+    if (cols.fechaCol < 0) return 1;
+    let minD = null, maxD = null;
+    filtered.forEach(row => {
+      const d = parseVentasFecha(row[cols.fechaCol]);
+      if (!d || isNaN(d)) return;
+      if (!minD || d < minD) minD = d;
+      if (!maxD || d > maxD) maxD = d;
+    });
+    if (!minD || !maxD) return 1;
+    const months = (maxD.getFullYear() - minD.getFullYear()) * 12 + (maxD.getMonth() - minD.getMonth()) + 1;
+    return Math.max(1, months);
+  }
+
+  function computeABCRanking(products) {
+    const sorted = [...products].sort((a,b) => b.units - a.units || b.total - a.total);
+    const totalUnits = sorted.reduce((s,p) => s + p.units, 0) || 1;
+    let cum = 0;
+    return sorted.map(p => {
+      cum += p.units;
+      const pct = cum / totalUnits;
+      return { ...p, abc: pct <= 0.80 ? 'A' : pct <= 0.95 ? 'B' : 'C' };
+    });
+  }
+
+  const MESES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+  function renderVentasArtDropdown() {
+    const inp = document.getElementById('vArticuloInput');
+    const dd = document.getElementById('vArtDropdown');
+    if (!inp || !dd) return;
+    const cols = getVentasCols();
+    if (cols.codigoCol < 0) { dd.style.display = 'none'; return; }
+    const t = norm(inp.value);
+    const allProductos = [...new Set(ventasData.map(r => {
+      const rawCod = String(r[cols.codigoCol] ?? '').trim();
+      const { codigo } = parseSKU(rawCod);
+      return (CODIGO_ALIAS[(codigo||rawCod).toUpperCase()] || (codigo||rawCod)).toUpperCase();
+    }).filter(Boolean))].sort();
+    const matches = allProductos.filter(p => {
+      const cat = getCatalog(p);
+      return !t || norm(p).includes(t) || (cat && norm(cat.desc).includes(t));
+    }).slice(0, 20);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(p => {
+      const sel = vArticulosFilter.has(p);
+      const cat = getCatalog(p);
+      const desc = cat ? cat.desc : (ALIAS_DESC[p] || '');
+      const e = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="vArticulosFilter.has('${e}')?vArticulosFilter.delete('${e}'):vArticulosFilter.add('${e}');vArticuloSearch='';document.getElementById('vArtDropdown').style.display='none';renderVentas()">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="font-family:var(--mono);font-weight:700;color:var(--accent2);font-size:.82rem">${p}</span>
+        ${desc?`<span style="color:var(--muted);font-size:.75rem;margin-left:.3rem">${desc}</span>`:''}
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  function renderVentasProvDropdown() {
+    const inp = document.getElementById('vProveedorInput');
+    const dd = document.getElementById('vProvDropdown');
+    if (!inp || !dd) return;
+    const cols = getVentasCols();
+    if (cols.proveedorCol < 0) { dd.style.display = 'none'; return; }
+    const t = norm(inp.value);
+    const allProvs = [...new Set(ventasData.map(r => String(r[cols.proveedorCol] ?? '').trim()).filter(Boolean))].sort();
+    const matches = allProvs.filter(p => !t || norm(p).includes(t)).slice(0, 30);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(p => {
+      const sel = vProveedoresFilter.has(p);
+      const e = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="vProveedoresFilter.has('${e}')?vProveedoresFilter.delete('${e}'):vProveedoresFilter.add('${e}');vProveedorSearch='';document.getElementById('vProvDropdown').style.display='none';renderVentas()">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="font-size:.82rem">${p}</span>
+      </div>`;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  function clearVentasFiltros() {
+    vFechaDesde = ''; vFechaHasta = ''; vMesRapido = '';
+    vVendedores.clear();
+    vArticulosFilter.clear();
+    vColoresFilter.clear();
+    vTallesFilter.clear();
+    vListaFilter.clear();
+    vOrigenFilter.clear();
+    vProveedoresFilter.clear();
+    vArticuloSearch = '';
+    vProveedorSearch = '';
+    renderVentas();
+  }
+
+  function applyMesRapido() {
+    if (!vMesRapido) { vFechaDesde = ''; vFechaHasta = ''; return; }
+    const [y, m] = vMesRapido.split('-');
+    const lastDay = new Date(+y, +m, 0).getDate();
+    vFechaDesde = `${y}-${m}-01`;
+    vFechaHasta = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  }
+
+  function computeVentasDayStats(filtered, cols) {
+    const byDay = {};
+    filtered.forEach(row => {
+      if (cols.fechaCol < 0) return;
+      const d = parseVentasFecha(row[cols.fechaCol]);
+      if (!d || isNaN(d)) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      if (!byDay[key]) byDay[key] = { units: 0, total: 0 };
+      if (cols.cantCol >= 0) byDay[key].units += parseFloat(row[cols.cantCol] ?? 0) || 0;
+      if (cols.totalCol >= 0) byDay[key].total += parseFloat(row[cols.totalCol] ?? 0) || 0;
+    });
+    return byDay;
+  }
+
+  function computeByField(filtered, colIdx, cantColIdx, totalColIdx) {
+    if (colIdx < 0) return {};
+    const map = {};
+    filtered.forEach(row => {
+      const key = String(row[colIdx] ?? '').trim();
+      if (!key) return;
+      const cant  = cantColIdx  >= 0 ? (parseFloat(row[cantColIdx]  ?? 0) || 0) : 1;
+      const total = totalColIdx >= 0 ? (parseFloat(row[totalColIdx] ?? 0) || 0) : 0;
+      if (!map[key]) map[key] = { total: 0, units: 0, count: 0 };
+      map[key].total += total;
+      map[key].units += cant;
+      map[key].count += 1;
+    });
+    return map;
+  }
+
+  function computeByProveedor(filtered, cols) {
+    const map = {};
+    filtered.forEach(row => {
+      let provs;
+      // Preferir columna directa del sheet si existe
+      if (cols.proveedorCol >= 0) {
+        const pv = String(row[cols.proveedorCol] ?? '').trim();
+        provs = pv ? [pv] : ['Sin proveedor'];
+      } else if (cols.codigoCol >= 0) {
+        const rawCod = String(row[cols.codigoCol] ?? '').trim();
+        const { codigo } = parseSKU(rawCod);
+        const baseKey = (CODIGO_ALIAS[(codigo || rawCod).toUpperCase()] || (codigo || rawCod)).toUpperCase();
+        const cat = getCatalog(baseKey) || getCatalog(rawCod);
+        provs = (cat && cat.proveedores && cat.proveedores.length) ? cat.proveedores : ['Sin proveedor'];
+      } else {
+        provs = ['Sin proveedor'];
+      }
+      const total = cols.totalCol >= 0 ? (parseFloat(row[cols.totalCol] ?? 0) || 0) : 0;
+      provs.forEach(p => {
+        if (!map[p]) map[p] = { total: 0, count: 0 };
+        map[p].total += total;
+        map[p].count += 1;
+      });
+    });
+    return map;
+  }
+
+  // ─── renderVentas ─────────────────────────────────────────────
+  function renderVentas() {
+    const loading = document.getElementById('ventasLoading');
+    const content = document.getElementById('ventasContent');
+    if (!loading || !content) return; // pestaña ventas eliminada
+    if (!ventasData.length) {
+      loading.innerHTML = '<span style="color:var(--muted)">No se encontraron datos de ventas.</span>';
+      return;
+    }
+    loading.style.display = 'none';
+    content.style.display = 'block';
+
+    const cols = getVentasCols();
+    const filtered = applyVentasFiltros(ventasData, cols);
+
+    const { byProd, sumaTotal, sumaUnits, nOps } = computeVentasProductStats(filtered, cols);
+    const byMonth = computeVentasMonthStats(filtered, cols);
+    const byDay   = computeVentasDayStats(filtered, cols);
+    const meses = computeDateRangeMonths(filtered, cols);
+    const ranking = computeABCRanking(Object.values(byProd));
+
+    const byColor  = computeByField(filtered, cols.colorCol,  cols.cantCol, cols.totalCol);
+    const byTalle  = computeByField(filtered, cols.talleCol,  cols.cantCol, cols.totalCol);
+    const byLista  = computeByField(filtered, cols.listaCol,  cols.cantCol, cols.totalCol);
+    const byOrigen = computeByField(filtered, cols.origenCol, cols.cantCol, cols.totalCol);
+    const byProv   = computeByProveedor(filtered, cols);
+
+    const allVendedores = cols.vendedorCol >= 0
+      ? [...new Set(ventasData.map(r => String(r[cols.vendedorCol] ?? '').trim()).filter(Boolean))].sort()
+      : [];
+    const allProductos = cols.codigoCol >= 0
+      ? [...new Set(ventasData.map(r => {
+          const rawCod = String(r[cols.codigoCol] ?? '').trim();
+          const { codigo } = parseSKU(rawCod);
+          return (CODIGO_ALIAS[(codigo||rawCod).toUpperCase()] || (codigo||rawCod)).toUpperCase();
+        }).filter(Boolean))].sort()
+      : [];
+
+    const hasFilters = vFechaDesde || vFechaHasta || vVendedores.size > 0 || vArticulosFilter.size > 0 || vColoresFilter.size > 0 || vTallesFilter.size > 0 || vListaFilter.size > 0 || vOrigenFilter.size > 0 || vProveedoresFilter.size > 0;
+
+    // Ticket promedio: sumaTotal / nro de comprobantes únicos
+    let nFacturas = filtered.length;
+    if (cols.comprobanteCol >= 0) {
+      const compSet = new Set(filtered.map(r => String(r[cols.comprobanteCol] ?? '').trim()).filter(Boolean));
+      if (compSet.size > 0) nFacturas = compSet.size;
+    }
+    const ticketProm = nFacturas > 0 && sumaTotal > 0 ? sumaTotal / nFacturas : 0;
+    const unidXMes   = meses > 0 ? Math.round(sumaUnits / meses) : 0;
+
+    // Promedio venta diaria (días con ventas)
+    const activeDays = Object.values(byDay).filter(d => d.total > 0).length || 1;
+    const avgVentaDiaria = sumaTotal / activeDays;
+
+    // Meses disponibles para selector
+    const availableMonths = cols.fechaCol >= 0
+      ? [...new Set(ventasData.map(r => {
+          const d = parseVentasFecha(r[cols.fechaCol]);
+          if (!d) return null;
+          return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        }).filter(Boolean))].sort().reverse()
+      : [];
+
+    // ── Filter chips ──
+    let chipsHTML = '';
+    if (vFechaDesde || vFechaHasta) {
+      const label = [vFechaDesde && `desde ${vFechaDesde}`, vFechaHasta && `hasta ${vFechaHasta}`].filter(Boolean).join(' ');
+      chipsHTML += `<span class="sf-chip">${label}<button class="sf-chip-remove" onclick="vFechaDesde='';vFechaHasta='';renderVentas()">✕</button></span>`;
+    }
+    [...vVendedores].forEach(v  => { const e=v.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">👤 ${v}<button class="sf-chip-remove" onclick="vVendedores.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vArticulosFilter].forEach(a => { const e=a.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">📦 ${a}<button class="sf-chip-remove" onclick="vArticulosFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vColoresFilter].forEach(c  => { const e=c.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">🎨 ${c}<button class="sf-chip-remove" onclick="vColoresFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vTallesFilter].forEach(t   => { const e=t.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">📐 ${t}<button class="sf-chip-remove" onclick="vTallesFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vListaFilter].forEach(l    => { const e=l.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">💰 ${l}<button class="sf-chip-remove" onclick="vListaFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vOrigenFilter].forEach(o   => { const e=o.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">🏪 ${o}<button class="sf-chip-remove" onclick="vOrigenFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+    [...vProveedoresFilter].forEach(p => { const e=p.replace(/'/g,"\\'"); chipsHTML+=`<span class="sf-chip">🏭 ${p}<button class="sf-chip-remove" onclick="vProveedoresFilter.delete('${e}');renderVentas()">✕</button></span>`; });
+
+    // ── Dropdowns ──
+    const allProveedoresVentas = cols.proveedorCol >= 0
+      ? [...new Set(ventasData.map(r => String(r[cols.proveedorCol] ?? '').trim()).filter(Boolean))].sort()
+      : [];
+    const proveedorVentasItems = allProveedoresVentas.map(p => {
+      const sel = vProveedoresFilter.has(p);
+      const e = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="vProveedoresFilter.has('${e}')?vProveedoresFilter.delete('${e}'):vProveedoresFilter.add('${e}');renderVentas()">
+        <span class="sf-dd-check">${sel?'✓':''}</span><span style="font-size:.82rem">${p}</span></div>`;
+    }).join('');
+
+    const vendedorItems = allVendedores.map(v => {
+      const sel = vVendedores.has(v);
+      const e = v.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="vVendedores.has('${e}')?vVendedores.delete('${e}'):vVendedores.add('${e}');renderVentas()">
+        <span class="sf-dd-check">${sel?'✓':''}</span><span style="font-size:.82rem">${v}</span></div>`;
+    }).join('');
+
+    const artQuery = norm(vArticuloSearch);
+    const prodMatches = allProductos.filter(p => {
+      const cat = getCatalog(p);
+      return !artQuery || norm(p).includes(artQuery) || (cat && norm(cat.desc).includes(artQuery));
+    }).slice(0, 20);
+    const articuloItems = prodMatches.map(p => {
+      const sel = vArticulosFilter.has(p);
+      const cat = getCatalog(p);
+      const desc = cat ? cat.desc : (ALIAS_DESC[p] || '');
+      const e = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="sf-dd-item${sel?' sf-dd-selected':''}" onmousedown="vArticulosFilter.has('${e}')?vArticulosFilter.delete('${e}'):vArticulosFilter.add('${e}');vArticuloSearch='';document.getElementById('vArtDropdown').style.display='none';renderVentas()">
+        <span class="sf-dd-check">${sel?'✓':''}</span>
+        <span style="font-family:var(--mono);font-weight:700;color:var(--accent2);font-size:.82rem">${p}</span>
+        ${desc?`<span style="color:var(--muted);font-size:.75rem;margin-left:.3rem">${desc}</span>`:''}
+      </div>`;
+    }).join('');
+
+    // ── Chart data ──
+    // Fecha: diario si ≤120 días de datos, mensual si más
+    const dayKeys = Object.keys(byDay).sort();
+    let fechaLabels, fechaVals, fechaBadge;
+    if (dayKeys.length > 0 && dayKeys.length <= 120) {
+      fechaLabels = dayKeys.map(k => { const [y,mo,d]=k.split('-'); return `${d}/${mo}`+(dayKeys.length<=31?'':``); });
+      fechaVals   = dayKeys.map(k => Math.round(byDay[k].total));
+      fechaBadge  = `${dayKeys.length} días`;
+    } else {
+      const monthKeys = Object.keys(byMonth).sort().slice(-18);
+      fechaLabels = monthKeys.map(k => { const [y,mo]=k.split('-'); return MESES_ES[parseInt(mo)-1]+(monthKeys.length>12?` ${y.slice(2)}`:''); });
+      fechaVals   = monthKeys.map(k => Math.round(byMonth[k].total));
+      fechaBadge  = `${monthKeys.length} meses`;
+    }
+    const fechaMA = fechaVals.map((v,i) => {
+      const sl = fechaVals.slice(Math.max(0,i-2), i+1);
+      return Math.round(sl.reduce((s,x)=>s+x,0)/sl.length);
+    });
+
+    const topArts = Object.values(byProd).sort((a,b)=>b.total-a.total).slice(0,12);
+    const artLabels = topArts.map(p => p.key);
+    const artVals   = topArts.map(p => Math.round(p.total));
+
+    const topProvs    = Object.entries(byProv).sort((a,b)=>b[1].total-a[1].total).slice(0,12);
+    const provLabels  = topProvs.map(([k]) => k.length > 22 ? k.slice(0,20)+'…' : k);
+    const provVals    = topProvs.map(([,v]) => Math.round(v.total));
+
+    const TALLEORD = ['MCH','XS','CH','S','M','4','G','L','5','MG','XL','6','MMG','XXL'];
+    const talleEntries = Object.entries(byTalle).sort((a,b) => {
+      const ia = TALLEORD.indexOf(a[0].toUpperCase()), ib = TALLEORD.indexOf(b[0].toUpperCase());
+      if (ia>=0&&ib>=0) return ia-ib;
+      const na=parseFloat(a[0]),nb=parseFloat(b[0]);
+      if (!isNaN(na)&&!isNaN(nb)) return na-nb;
+      return a[0].localeCompare(b[0]);
+    });
+    const talleLabels = talleEntries.map(([k])=>k);
+    const talleUnits  = talleEntries.map(([,v])=>Math.round(v.units));
+
+    const colorEntries = Object.entries(byColor).sort((a,b)=>b[1].units-a[1].units).slice(0,14);
+    const colorLabels  = colorEntries.map(([k])=>k);
+    const colorUnits   = colorEntries.map(([,v])=>Math.round(v.units));
+
+    const listaEntries = Object.entries(byLista).sort((a,b)=>b[1].total-a[1].total);
+    const listaLabels  = listaEntries.map(([k])=>k);
+    const listaVals    = listaEntries.map(([,v])=>Math.round(v.total));
+
+    const origenEntries = Object.entries(byOrigen).sort((a,b)=>b[1].total-a[1].total);
+    const origenLabels  = origenEntries.map(([k])=>k);
+    const origenVals    = origenEntries.map(([,v])=>Math.round(v.total));
+
+    const DONUT_COLORS = ['#1e3a8a','#7c3aed','#0369a1','#059669','#d97706','#dc2626','#db2777','#0891b2','#65a30d','#ea580c','#6d28d9','#0f766e','#92400e','#1f2937'];
+
+    // ── Article detail header (when filtering by artículo) ──
+    let artDetailHTML = '';
+    if (vArticulosFilter.size > 0) {
+      const artList = [...vArticulosFilter];
+      const artDesc = artList.map(a => { const c=getCatalog(a); return c?`${a} — ${c.desc.slice(0,40)}`:a; }).join(' + ');
+      const provStr = artList.length===1 ? (()=>{ const c=getCatalog(artList[0]); return c&&c.proveedores.length?c.proveedores.join(', '):''; })() : '';
+      artDetailHTML = `<div class="panel" style="margin-bottom:1rem;border-left:3px solid var(--accent2)">
+        <div class="panel-header">
+          <div><div class="panel-title">📦 ${artDesc}</div>${provStr?`<div style="font-size:.72rem;color:var(--muted);margin-top:3px;font-family:var(--mono)">${provStr}</div>`:''}</div>
+          <div style="display:flex;gap:.5rem;align-items:center">
+            <span class="badge success">${fmtPesos(sumaTotal)}</span>
+            <span class="badge">${Math.round(sumaUnits).toLocaleString('es-AR')} u</span>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // ── Ranking rows ──
+    const rankRows = ranking.slice(0,50).map((p,i) => {
+      const pctUnits = sumaUnits > 0 ? (p.units/sumaUnits*100) : 0;
+      const uMes = meses > 0 ? (p.units/meses).toFixed(1) : '—';
+      const abcCls = p.abc==='A'?'abc-a':p.abc==='B'?'abc-b':'abc-c';
+      const descStr = p.desc && p.desc !== p.key ? p.desc : '';
+      const barW = Math.min(100, pctUnits).toFixed(0);
+      const barCol = p.abc==='A'?'#16a34a':p.abc==='B'?'#d97706':'#9ca3af';
+      const esc = p.key.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<tr style="cursor:pointer" onclick="vArticulosFilter.has('${esc}')?vArticulosFilter.delete('${esc}'):vArticulosFilter.add('${esc}');renderVentas()">
+        <td style="font-family:var(--mono);color:var(--muted);font-size:.72rem;text-align:right;padding-right:.5rem;width:2rem">${i+1}</td>
+        <td style="white-space:nowrap"><span style="font-family:var(--mono);font-weight:700;color:var(--accent2);font-size:.85rem">${p.key}</span><span class="${abcCls}" style="margin-left:.4rem">${p.abc}</span></td>
+        <td style="max-width:260px"><span style="font-size:.82rem;color:var(--muted)">${descStr}</span></td>
+        <td style="font-family:var(--mono);font-weight:700;text-align:right">${Math.round(p.units).toLocaleString('es-AR')}</td>
+        <td style="font-family:var(--mono);font-size:.8rem;text-align:right">${fmtPesos(p.total)}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <span style="font-family:var(--mono);font-size:.78rem;color:var(--muted)">${pctUnits.toFixed(1)}%</span>
+          <span style="display:inline-block;width:36px;height:6px;background:var(--border);border-radius:3px;margin-left:.3rem;vertical-align:middle"><span style="display:block;height:100%;width:${barW}%;background:${barCol};border-radius:3px"></span></span>
+        </td>
+        <td style="font-family:var(--mono);font-size:.8rem;text-align:right;color:var(--muted)">${uMes}</td>
+      </tr>`;
+    }).join('');
+
+    // ── Destroy old charts ──
+    Object.values(_vCharts).forEach(c => { try { c && c.destroy(); } catch(e){} });
+    _vCharts = {};
+
+    content.innerHTML = `
+      <div class="panel" style="margin-bottom:1rem;position:relative;z-index:100;overflow:visible">
+        <div class="filter-bar" style="gap:.6rem;flex-wrap:wrap">
+          <span class="filter-label">Mes</span>
+          <select onchange="vMesRapido=this.value;applyMesRapido();renderVentas()" style="margin-bottom:0;font-family:var(--mono);font-size:.8rem;border:1.5px solid var(--border);border-radius:8px;padding:.35rem .7rem;background:#fff;color:var(--text);outline:none;cursor:pointer;${vMesRapido?'border-color:var(--accent2);background:#eff6ff;':''}">
+            <option value="">Todos los meses</option>
+            ${availableMonths.map(m => { const [y,mo]=m.split('-'); return `<option value="${m}"${vMesRapido===m?' selected':''}>${MESES_ES[parseInt(mo)-1]} ${y}</option>`; }).join('')}
+          </select>
+          <span class="filter-label" style="margin-left:.25rem">Período</span>
+          <input type="date" value="${vFechaDesde}" onchange="vFechaDesde=this.value;vMesRapido='';renderVentas()" style="margin-bottom:0;width:150px;font-size:.8rem;padding:.35rem .7rem">
+          <span style="color:var(--muted);font-size:.8rem">→</span>
+          <input type="date" value="${vFechaHasta}" onchange="vFechaHasta=this.value;vMesRapido='';renderVentas()" style="margin-bottom:0;width:150px;font-size:.8rem;padding:.35rem .7rem">
+          ${allVendedores.length ? `
+            <span class="filter-label" style="margin-left:.25rem">Vendedor</span>
+            <div style="position:relative">
+              <button class="btn-sm${vVendedores.size>0?' v-filter-active':''}"
+                onclick="const d=document.getElementById('vVendDropdown');d.style.display=d.style.display==='none'?'block':'none'"
+                onblur="setTimeout(()=>{const d=document.getElementById('vVendDropdown');if(d)d.style.display='none'},200)">
+                Vendedor${vVendedores.size>0?` (${vVendedores.size})`:' ▾'}</button>
+              <div id="vVendDropdown" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow-y:auto;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.18)">${vendedorItems}</div>
+            </div>` : ''}
+          ${allProductos.length ? `
+            <span class="filter-label" style="margin-left:.25rem">Artículo</span>
+            <div style="position:relative;z-index:50">
+              <input type="text" id="vArticuloInput" value="${vArticuloSearch.replace(/"/g,'&quot;')}" placeholder="Buscar…"
+                style="margin-bottom:0;width:160px;font-size:.8rem;padding:.35rem .7rem"
+                oninput="vArticuloSearch=this.value;renderVentasArtDropdown()"
+                onfocus="renderVentasArtDropdown()"
+                onblur="setTimeout(()=>{const d=document.getElementById('vArtDropdown');if(d)d.style.display='none'},200)">
+              <div id="vArtDropdown" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow-y:auto;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.18)">${articuloItems}</div>
+            </div>` : ''}
+          ${allProveedoresVentas.length ? `
+            <span class="filter-label" style="margin-left:.25rem">Proveedor</span>
+            <div style="position:relative;z-index:50">
+              <input type="text" id="vProveedorInput" value="${vProveedorSearch.replace(/"/g,'&quot;')}" placeholder="Buscar…"
+                style="margin-bottom:0;width:160px;font-size:.8rem;padding:.35rem .7rem"
+                oninput="vProveedorSearch=this.value;renderVentasProvDropdown()"
+                onfocus="renderVentasProvDropdown()"
+                onblur="setTimeout(()=>{const d=document.getElementById('vProvDropdown');if(d)d.style.display='none'},200)">
+              <div id="vProvDropdown" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:240px;background:var(--surface);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow-y:auto;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.18)"></div>
+            </div>` : ''}
+          ${hasFilters ? `<button class="btn-clear" onclick="clearVentasFiltros()" style="margin-left:auto">✕ Limpiar filtros</button>` : ''}
+        </div>
+        ${chipsHTML ? `<div style="display:flex;flex-wrap:wrap;gap:.4rem;padding:.5rem 1.25rem .75rem">${chipsHTML}</div>` : ''}
+      </div>
+
+      ${artDetailHTML}
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:1rem">
+        <div class="kpi" style="--kpi-color:var(--green)">
+          <div class="kpi-label">Facturación</div>
+          <div class="kpi-value" style="font-size:1.35rem">${fmtPesos(sumaTotal)}</div>
+          <div class="kpi-sub">${nOps.toLocaleString('es-AR')} filas · ${nFacturas.toLocaleString('es-AR')} facturas</div>
+        </div>
+        <div class="kpi" style="--kpi-color:var(--purple)">
+          <div class="kpi-label">Unidades</div>
+          <div class="kpi-value">${Math.round(sumaUnits).toLocaleString('es-AR')}</div>
+          <div class="kpi-sub">${unidXMes.toLocaleString('es-AR')} u/mes promedio</div>
+        </div>
+        <div class="kpi" style="--kpi-color:var(--accent2)">
+          <div class="kpi-label">Ticket Promedio</div>
+          <div class="kpi-value" style="font-size:1.35rem">${fmtPesos(ticketProm)}</div>
+          <div class="kpi-sub">por factura · ${nFacturas} facturas</div>
+        </div>
+        <div class="kpi" style="--kpi-color:var(--accent)">
+          <div class="kpi-label">Venta Diaria Prom.</div>
+          <div class="kpi-value" style="font-size:1.35rem">${fmtPesos(avgVentaDiaria)}</div>
+          <div class="kpi-sub">${activeDays} días con ventas</div>
+        </div>
+      </div>
+
+      <div class="v-charts-row-3">
+        <div class="panel">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.82rem">FACTURACIÓN POR ARTÍCULO</span>
+            <span class="badge">${topArts.length} SKUs</span>
+          </div>
+          <div style="padding:.75rem 1rem 1rem;height:290px"><canvas id="chartArt"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.82rem">FACTURACIÓN POR PROVEEDOR</span>
+            <span class="badge">${topProvs.length} proveedores</span>
+          </div>
+          <div style="padding:.75rem 1rem 1rem;height:290px"><canvas id="chartProv"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.82rem">FACTURACIÓN POR FECHA</span>
+            <span class="badge">${fechaBadge}</span>
+          </div>
+          <div style="padding:.75rem 1rem 1rem;height:290px"><canvas id="chartFecha"></canvas></div>
+        </div>
+      </div>
+
+      <div class="v-charts-row-4">
+        ${colorLabels.length ? `<div class="panel chart-clickable">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.78rem">COLOR</span>
+            ${vColoresFilter.size>0?`<span class="badge warning">${vColoresFilter.size} activos</span>`:'<span style="font-size:.65rem;color:var(--muted);font-family:var(--mono)">click para filtrar</span>'}
+          </div>
+          <div style="padding:.5rem 1rem 1rem;height:210px"><canvas id="chartColor"></canvas></div>
+        </div>` : ''}
+        ${talleLabels.length ? `<div class="panel chart-clickable">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.78rem">CURVA DE TALLE</span>
+            ${vTallesFilter.size>0?`<span class="badge warning">${vTallesFilter.size} activos</span>`:'<span style="font-size:.65rem;color:var(--muted);font-family:var(--mono)">click para filtrar</span>'}
+          </div>
+          <div style="padding:.5rem 1rem 1rem;height:210px"><canvas id="chartTalle"></canvas></div>
+        </div>` : ''}
+        ${listaLabels.length ? `<div class="panel chart-clickable">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.78rem">LISTA DE PRECIOS</span>
+            ${vListaFilter.size>0?`<span class="badge warning">${vListaFilter.size} activos</span>`:'<span style="font-size:.65rem;color:var(--muted);font-family:var(--mono)">click para filtrar</span>'}
+          </div>
+          <div style="padding:.5rem 1rem 1rem;height:210px"><canvas id="chartLista"></canvas></div>
+        </div>` : ''}
+        ${origenLabels.length ? `<div class="panel chart-clickable">
+          <div class="panel-header" style="padding:.75rem 1rem">
+            <span class="panel-title" style="font-size:.78rem">ORIGEN VENTA</span>
+            ${vOrigenFilter.size>0?`<span class="badge warning">${vOrigenFilter.size} activos</span>`:'<span style="font-size:.65rem;color:var(--muted);font-family:var(--mono)">click para filtrar</span>'}
+          </div>
+          <div style="padding:.5rem 1rem 1rem;height:210px"><canvas id="chartOrigen"></canvas></div>
+        </div>` : ''}
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Ranking de productos</span>
+          <span class="badge">${ranking.length} SKUs · ${meses} mes${meses!==1?'es':''}</span>
+          <span style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-left:auto">A=top80% · B=80–95% · C=resto · click fila para filtrar</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:2rem">#</th><th>Código</th><th>Descripción</th>
+              <th style="text-align:right">Unidades</th><th style="text-align:right">Facturado</th>
+              <th style="text-align:right">% total</th><th style="text-align:right">u/mes</th>
+            </tr></thead>
+            <tbody>${rankRows}</tbody>
+          </table>
+          ${ranking.length===0?'<div class="empty">Sin resultados para los filtros aplicados.</div>':''}
+          ${ranking.length>50?`<div class="empty" style="font-size:.78rem;color:var(--muted)">Mostrando top 50 de ${ranking.length} SKUs</div>`:''}
+        </div>
+      </div>`;
+
+    if (typeof Chart === 'undefined') return;
+
+    const fmtM = v => '$ ' + (v>=1000000?(v/1000000).toFixed(1)+'M':v>=1000?(v/1000).toFixed(0)+'k':Math.round(v));
+    const monoFont = { family: 'DM Mono, monospace' };
+
+    // Chart: Artículo
+    const ctxArt = document.getElementById('chartArt');
+    if (ctxArt && topArts.length) {
+      _vCharts.art = new Chart(ctxArt, {
+        type: 'bar',
+        data: { labels: artLabels, datasets: [{ data: artVals, backgroundColor: 'rgba(30,58,138,.7)', borderColor: '#1e3a8a', borderWidth: 1, borderRadius: 2 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          onClick: (evt, els) => { if (!els.length) return; const l=artLabels[els[0].index]; if(vArticulosFilter.has(l))vArticulosFilter.delete(l);else vArticulosFilter.add(l); renderVentas(); },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' '+fmtM(ctx.raw) } } },
+          scales: {
+            x: { grid: { color: '#f0eeeb' }, ticks: { ...monoFont, font: monoFont, callback: v=>fmtM(v), maxTicksLimit: 5 } },
+            y: { ticks: { font: { ...monoFont, size: 9 } } }
+          }
+        }
+      });
+    }
+
+    // Chart: Proveedor
+    const ctxProv = document.getElementById('chartProv');
+    if (ctxProv && topProvs.length) {
+      _vCharts.prov = new Chart(ctxProv, {
+        type: 'bar',
+        data: { labels: provLabels, datasets: [{ data: provVals, backgroundColor: 'rgba(30,58,138,.7)', borderColor: '#1e3a8a', borderWidth: 1, borderRadius: 2 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' '+fmtM(ctx.raw) } } },
+          scales: {
+            x: { grid: { color: '#f0eeeb' }, ticks: { font: monoFont, callback: v=>fmtM(v), maxTicksLimit: 5 } },
+            y: { ticks: { font: { ...monoFont, size: 9 } } }
+          }
+        }
+      });
+    }
+
+    // Chart: Fecha (diario o mensual)
+    const ctxFecha = document.getElementById('chartFecha');
+    if (ctxFecha && fechaLabels.length) {
+      _vCharts.fecha = new Chart(ctxFecha, {
+        type: 'line',
+        data: {
+          labels: fechaLabels,
+          datasets: [
+            { label: 'Facturación', data: fechaVals, borderColor: '#1e3a8a', backgroundColor: 'rgba(30,58,138,.1)', borderWidth: 1.5, fill: true, tension: 0.2, pointRadius: fechaLabels.length > 60 ? 0 : 2 },
+            { label: 'Media móvil', data: fechaMA, borderColor: '#d97706', borderWidth: 1.5, borderDash: [6,3], fill: false, tension: 0, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` $ ${Math.round(ctx.raw).toLocaleString('es-AR')}` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { ...monoFont, size: 9 }, maxTicksLimit: 20, maxRotation: 45 } },
+            y: { grid: { color: '#f0eeeb' }, ticks: { font: { ...monoFont, size: 9 }, callback: v=>fmtM(v) } }
+          }
+        }
+      });
+    }
+
+    // Donut builder (isMoney=true → muestra $ en tooltip/leyenda; customColors → array de colores override)
+    const makeDonut = (canvasId, labels, data, onClickFn, isMoney=false, customColors=null) => {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx || !labels.length) return null;
+      const total = data.reduce((s,v)=>s+v,0) || 1;
+      const bgColors = customColors || DONUT_COLORS.slice(0,labels.length);
+      return new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: bgColors, borderWidth: 1.5, borderColor: '#fff' }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '58%',
+          onClick: (evt, els) => { if (!els.length||!onClickFn) return; onClickFn(labels[els[0].index]); },
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                font: { ...monoFont, size: 9 }, boxWidth: 10, padding: 5,
+                generateLabels: chart => labels.map((lbl,i) => ({
+                  text: isMoney
+                    ? `${lbl} (${(data[i]/total*100).toFixed(1)}%)`
+                    : `${lbl} (${(data[i]/total*100).toFixed(2).replace('.',',')}%)`,
+                  fillStyle: bgColors[i]||'#ccc', strokeStyle: '#fff', lineWidth: 1, index: i,
+                  fontColor: '#374151'
+                }))
+              }
+            },
+            tooltip: { callbacks: { label: ctx => isMoney
+              ? ` ${ctx.label}: ${fmtM(ctx.raw)} (${(ctx.raw/total*100).toFixed(1)}%)`
+              : ` ${ctx.label}: ${ctx.raw.toLocaleString('es-AR')} u (${(ctx.raw/total*100).toFixed(1)}%)`
+            }}
+          }
+        }
+      });
+    };
+
+    const COLOR_HEX = {
+      'E1':'#4ade80', 'G1':'#d4b896', 'H1':'#f5f5f5', 'H2':'#1f2937',
+      'P4':'#9ca3af', 'G3':'#7c5c3e', 'C4':'#1e3a8a', 'C6':'#3b82f6',
+      'D1':'#f97316', 'B1':'#ef4444', 'H3':'#6b7280', 'H0':'#e8d5b0',
+      'I0':'#7dd3fc'
+    };
+    const colorBgs = colorLabels.map(lbl => COLOR_HEX[lbl.toUpperCase()] || DONUT_COLORS[colorLabels.indexOf(lbl) % DONUT_COLORS.length]);
+    _vCharts.color  = makeDonut('chartColor',  colorLabels,  colorUnits,  lbl => { if(vColoresFilter.has(lbl))vColoresFilter.delete(lbl);else vColoresFilter.add(lbl); renderVentas(); }, false, colorBgs);
+    _vCharts.lista  = makeDonut('chartLista',  listaLabels,  listaVals,   lbl => { if(vListaFilter.has(lbl))vListaFilter.delete(lbl);else vListaFilter.add(lbl); renderVentas(); }, true);
+    _vCharts.origen = makeDonut('chartOrigen', origenLabels, origenVals,  lbl => { if(vOrigenFilter.has(lbl))vOrigenFilter.delete(lbl);else vOrigenFilter.add(lbl); renderVentas(); }, true);
+
+    // Chart: Talle (bar, interactivo)
+    const ctxTalle = document.getElementById('chartTalle');
+    if (ctxTalle && talleLabels.length) {
+      const talleBgColors = talleLabels.map(t => vTallesFilter.has(t) ? 'rgba(30,58,138,.95)' : 'rgba(30,58,138,.55)');
+      _vCharts.talle = new Chart(ctxTalle, {
+        type: 'bar',
+        data: { labels: talleLabels, datasets: [{ data: talleUnits, backgroundColor: talleBgColors, borderColor: '#1e3a8a', borderWidth: 1, borderRadius: 2 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          onClick: (evt, els) => { if (!els.length) return; const l=talleLabels[els[0].index]; if(vTallesFilter.has(l))vTallesFilter.delete(l);else vTallesFilter.add(l); renderVentas(); },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('es-AR')} u` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { ...monoFont, size: 9 } } },
+            y: { grid: { color: '#f0eeeb' }, ticks: { font: { ...monoFont, size: 9 } } }
+          }
+        }
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // UI INTERACTIONS
+  // ═══════════════════════════════════════════════════════════
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(`tab-${tabId}`).classList.add('active');
+    if (btn) btn.classList.add('active');
+    activeTabId = tabId;
+  }
+
+  function toggleGroup(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('open');
+  }
+
+  function toggleExpand(subId) {
+    const el = document.getElementById(`exp-${subId}`);
+    if (!el) return;
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const m = document.getElementById('pcStockModal');
+      if (m) m.style.display = 'none';
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  // SETUP / CONNECT
+  // ═══════════════════════════════════════════════════════════
+  async function connect() {
+    API_KEY = document.getElementById('apiKey').value.trim();
+    TOKEN = document.getElementById('token').value.trim();
+    BOARD_ID = document.getElementById('boardId').value.trim();
+    SHEETS_ID = document.getElementById('sheetsId').value.trim() || SHEETS_ID_DEFAULT;
+    SHEETS_GID = document.getElementById('sheetsGid').value.trim() || SHEETS_GID_DEFAULT;
+    VENTAS_SHEETS_ID = document.getElementById('ventasSheetsId').value.trim() || VENTAS_SHEETS_ID_DEFAULT;
+    VENTAS_PUB_ID = document.getElementById('ventasPubId').value.trim() || VENTAS_PUB_ID_DEFAULT;
+    VENTAS_GID = document.getElementById('ventasGidInput').value.trim() || VENTAS_GID_DEFAULT;
+    STOCK_PUB_ID = ''; // no usar CSV publicado como fuente principal
+    const err = document.getElementById('errorMsg');
+    err.style.display = 'none';
+    if (!API_KEY || !TOKEN || !BOARD_ID) { err.textContent = 'Completá los campos de Trello.'; err.style.display = 'block'; return; }
+    const btn = document.querySelector('#setup .btn');
+    btn.disabled = true; btn.textContent = 'Conectando…';
+    try {
+      const board = await api(`/boards/${BOARD_ID}?`);
+      localStorage.setItem('compras_key', API_KEY);
+      localStorage.setItem('compras_token', TOKEN);
+      localStorage.setItem('compras_board', BOARD_ID);
+      localStorage.setItem('compras_sheets_id', SHEETS_ID);
+      localStorage.setItem('compras_sheets_gid', SHEETS_GID);
+      localStorage.setItem('compras_ventas_sheets_id', VENTAS_SHEETS_ID);
+      localStorage.setItem('compras_ventas_pub_id', VENTAS_PUB_ID);
+      localStorage.setItem('compras_ventas_gid', VENTAS_GID);
+      document.getElementById('boardName').textContent = board.name;
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'flex';
+      loadData();
+    } catch (e) {
+      err.textContent = 'No se pudo conectar a Trello. Verificá las credenciales.';
+      err.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Conectar tablero →';
+    }
+  }
+
+  function resetConfig() {
+    ['compras_key','compras_token','compras_board','compras_sheets_id','compras_sheets_gid','compras_ventas_sheets_id','compras_ventas_pub_id','compras_ventas_gid'].forEach(k => localStorage.removeItem(k));
+    location.reload();
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // INIT
+  // ═══════════════════════════════════════════════════════════
+  window.addEventListener('DOMContentLoaded', () => {
+    const k = localStorage.getItem('compras_key');
+    const t = localStorage.getItem('compras_token');
+    const b = localStorage.getItem('compras_board');
+    const sid = localStorage.getItem('compras_sheets_id');
+    const sgid = localStorage.getItem('compras_sheets_gid');
+    const vpid = localStorage.getItem('compras_ventas_pub_id');
+    const vgid = localStorage.getItem('compras_ventas_gid');
+    if (k && t && b) {
+      API_KEY = k; TOKEN = t; BOARD_ID = b;
+      const OLD_PUB = '2PACX-1vThVpgowCuaMljCoh3hAEjgQ7AD8fYZ7Yg1HUvnoNyciLdn3cb003w9eqE_7cyurvPZEHmiIhkmcGOb';
+      SHEETS_ID = (!sid || sid === OLD_PUB) ? SHEETS_ID_DEFAULT : sid;
+      if (!sid || sid === OLD_PUB) localStorage.setItem('compras_sheets_id', SHEETS_ID_DEFAULT);
+      SHEETS_GID = (sgid === '866477078' || !sgid) ? SHEETS_GID_DEFAULT : sgid;
+      if (sgid === '866477078') localStorage.setItem('compras_sheets_gid', SHEETS_GID_DEFAULT);
+      VENTAS_SHEETS_ID = localStorage.getItem('compras_ventas_sheets_id') || VENTAS_SHEETS_ID_DEFAULT;
+      VENTAS_PUB_ID = vpid || VENTAS_PUB_ID_DEFAULT;
+      VENTAS_GID = vgid || VENTAS_GID_DEFAULT;
+      STOCK_PUB_ID = ''; // no usar CSV publicado como fuente principal
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'flex';
+      api(`/boards/${BOARD_ID}?`).then(board => {
+        document.getElementById('boardName').textContent = board.name;
+      }).catch(() => {});
+      loadData();
+    }
+  });
+</script>
+</body>
+</html>
